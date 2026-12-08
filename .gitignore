@@ -1,0 +1,26 @@
+# Laravel
+floodsense_api/.env
+floodsense_api/.env.*
+!floodsense_api/.env.example
+floodsense_api/vendor/
+floodsense_api/node_modules/
+floodsense_api/storage/logs/*.log
+floodsense_api/bootstrap/cache/*.php
+floodsense_api/public/build/
+floodsense_api/database/*.sqlite
+
+# Flutter
+floodsense_app/.dart_tool/
+floodsense_app/build/
+floodsense_app/.flutter-plugins
+floodsense_app/.flutter-plugins-dependencies
+floodsense_app/.pub-cache/
+floodsense_app/.pub/
+
+# IDE
+.vscode/
+.idea/
+
+# Other
+.DS_Store
+Thumbs.db

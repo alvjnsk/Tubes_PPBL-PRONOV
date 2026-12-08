@@ -1,0 +1,27 @@
+import 'package:flutter/material.dart';
+import 'core/api.dart';
+import 'core/theme.dart';
+import 'modules/auth/auth_page.dart';
+import 'modules/early_warning/citizen_home.dart';
+import 'modules/command_center/admin_home.dart';
+import 'modules/assistance/volunteer_home.dart';
+void main()=>runApp(const FloodSenseApp());
+class FloodSenseApp extends StatelessWidget {
+ const FloodSenseApp({super.key});
+ @override Widget build(BuildContext context)=>MaterialApp(title:'FloodSense',debugShowCheckedModeBanner:false,theme:floodTheme(),home:const SessionGate());
+}
+class SessionGate extends StatefulWidget {
+ const SessionGate({super.key});
+ @override State<SessionGate> createState()=>_SessionGateState();
+}
+class _SessionGateState extends State<SessionGate> {
+ final api=Api();Map<String,dynamic>? user;bool loggingOut=false;
+ Future<void> logout() async {
+  if(loggingOut)return;setState(()=>loggingOut=true);
+  try{await api.logout();if(mounted)setState(()=>user=null);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal keluar: $e')));}finally{if(mounted)setState(()=>loggingOut=false);}
+ }
+ @override Widget build(BuildContext context){final u=user;if(u==null)return AuthPage(api:api,onAuthenticated:(v)=>setState(()=>user=v));
+  final Widget home=switch(u['role']){'warga'=>CitizenHome(user:u,onLogout:logout),'admin'=>AdminHome(user:u,onLogout:logout),'relawan'=>VolunteerHome(user:u,onLogout:logout),_=>Scaffold(body:Center(child:TextButton(onPressed:logout,child:const Text('Role tidak dikenal. Keluar.'))))};
+  return Stack(children:[home,if(loggingOut)const Positioned.fill(child:ColoredBox(color:Color(0x44000000),child:Center(child:CircularProgressIndicator())))]);
+ }
+}
