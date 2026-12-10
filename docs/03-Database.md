@@ -10,7 +10,7 @@ Migration dijalankan sesuai urutan di bawah karena tabel di bawahnya punya forei
 
 | Urutan | Tabel | Pemilik | Yang dikerjakan modul ini |
 | --- | --- | --- | --- |
-| 1 | users | Teman satu tim (auth) | Tidak ada; pastikan kolom peran dan nomor\_telepon ada |
+| 1 | users | Teman satu tim (auth) | Tidak ada; kolom role dan phone sudah ada |
 | 2 | sensor | Modul sensor | Migration tambahan: kolom api\_token |
 | 3 | riwayat\_sensor | Modul sensor | Tidak ada; dipakai untuk membaca ketinggian air |
 | 4 | profil\_relawan | Modul ini | Buat tabel |
@@ -30,7 +30,7 @@ Kolom bertanda PK adalah primary key auto increment, FK adalah foreign key. Kolo
 | Kolom | Tipe | Null | Default | Keterangan |
 | --- | --- | --- | --- | --- |
 | id\_bantuan (PK) | INT UNSIGNED | Tidak | auto |  |
-| id\_user (FK) | INT UNSIGNED | Tidak |  | Warga pengaju → users |
+| id\_user (FK) | BIGINT UNSIGNED | Tidak |  | Warga pengaju → users.id |
 | id\_sensor (FK) | INT UNSIGNED | Ya | NULL | Sensor terdekat saat dikirim → sensor |
 | kode\_permintaan | VARCHAR(15) | Tidak |  | FS-YYMM-NNNN, unik |
 | jumlah\_orang | INT | Tidak |  | ≥ 1 |
@@ -53,7 +53,7 @@ Kolom bertanda PK adalah primary key auto increment, FK adalah foreign key. Kolo
 | --- | --- | --- | --- | --- |
 | id\_penugasan (PK) | INT UNSIGNED | Tidak | auto | Satu baris per percobaan penugasan |
 | id\_bantuan (FK) | INT UNSIGNED | Tidak |  | → permintaan\_bantuan |
-| id\_user (FK) | INT UNSIGNED | Tidak |  | Relawan → users |
+| id\_user (FK) | BIGINT UNSIGNED | Tidak |  | Relawan → users.id |
 | jarak\_km | DECIMAL(6,2) | Tidak |  | Hasil Haversine |
 | skor\_kecocokan | DECIMAL(5,2) | Tidak |  | 0–100 |
 | status\_penugasan | VARCHAR(20) | Tidak | Menunggu Respons | Lihat nilai valid |
@@ -66,7 +66,7 @@ Kolom bertanda PK adalah primary key auto increment, FK adalah foreign key. Kolo
 | Kolom | Tipe | Null | Default | Keterangan |
 | --- | --- | --- | --- | --- |
 | id\_relawan (PK) | INT UNSIGNED | Tidak | auto |  |
-| id\_user (FK) | INT UNSIGNED | Tidak |  | → users, unik (1 akun 1 profil) |
+| id\_user (FK) | BIGINT UNSIGNED | Tidak |  | → users.id, unik (1 akun 1 profil) |
 | keahlian | VARCHAR(100) | Ya | NULL | Kategori yang dikuasai, dipisah koma |
 | perlengkapan | VARCHAR(150) | Ya | NULL | Contoh: perahu karet, kotak P3K |
 | kecamatan | VARCHAR(50) | Ya | NULL | Wilayah tugas |
@@ -80,7 +80,7 @@ Kolom bertanda PK adalah primary key auto increment, FK adalah foreign key. Kolo
 | --- | --- | --- | --- | --- |
 | id\_riwayat (PK) | INT UNSIGNED | Tidak | auto |  |
 | id\_bantuan (FK) | INT UNSIGNED | Tidak |  | → permintaan\_bantuan |
-| id\_user (FK) | INT UNSIGNED | Ya | NULL | Pengubah; NULL = sistem |
+| id\_user (FK) | BIGINT UNSIGNED | Ya | NULL | Pengubah → users.id; NULL = sistem |
 | status | VARCHAR(20) | Tidak |  | Status baru |
 | catatan | TEXT | Ya | NULL | Contoh: alasan relawan menolak |
 | dibuat\_pada | TIMESTAMP | Tidak | CURRENT\_TIMESTAMP |  |
@@ -90,18 +90,59 @@ Kolom bertanda PK adalah primary key auto increment, FK adalah foreign key. Kolo
 | Kolom | Tipe | Null | Default | Keterangan |
 | --- | --- | --- | --- | --- |
 | id\_notifikasi (PK) | INT UNSIGNED | Tidak | auto |  |
-| id\_user (FK) | INT UNSIGNED | Tidak |  | Penerima → users |
+| id\_user (FK) | BIGINT UNSIGNED | Tidak |  | Penerima → users.id |
 | pesan | VARCHAR(255) | Tidak |  | Memuat kode permintaan |
 | sudah\_dibaca | BOOLEAN | Tidak | false |  |
 | dibuat\_pada | TIMESTAMP | Tidak | CURRENT\_TIMESTAMP |  |
+
+### sensor
+
+Milik modul sensor. Dibuat modul ini karena belum ada; `api_token` ditambahkan lewat migration terpisah.
+
+| Kolom | Tipe | Null | Default | Keterangan |
+| --- | --- | --- | --- | --- |
+| id\_sensor (PK) | INT UNSIGNED | Tidak | auto |  |
+| nama\_lokasi | VARCHAR(100) | Tidak |  |  |
+| latitude | DECIMAL(10,8) | Tidak |  |  |
+| longitude | DECIMAL(11,8) | Tidak |  |  |
+| status\_perangkat | VARCHAR(20) | Tidak | Aktif | Aktif / Nonaktif |
+| batas\_ambang | DECIMAL(6,2) | Ya | NULL | cm |
+| api\_token | VARCHAR(255) | Ya | NULL | Hash SHA-256 dari token sensor |
+
+### riwayat\_sensor
+
+| Kolom | Tipe | Null | Default | Keterangan |
+| --- | --- | --- | --- | --- |
+| id\_riwayat\_sensor (PK) | INT UNSIGNED | Tidak | auto |  |
+| id\_sensor (FK) | INT UNSIGNED | Tidak |  | → sensor, ON DELETE CASCADE |
+| ketinggian\_air | DECIMAL(6,2) | Tidak |  | cm |
+| waktu\_catat | TIMESTAMP | Tidak | CURRENT\_TIMESTAMP |  |
 
 ### Tabel milik tim yang dipakai
 
 | Tabel | Kolom yang dibaca/ditulis modul ini |
 | --- | --- |
-| users | id\_user, nama\_lengkap, email, nomor\_telepon, alamat, peran |
-| sensor | id\_sensor, nama\_lokasi, latitude, longitude, status\_perangkat, api\_token (VARCHAR(255), hash, kolom tambahan) |
-| riwayat\_sensor | id\_sensor, ketinggian\_air (DECIMAL(6,2) cm), waktu\_catat; modul ini menulis baris baru lewat API sensor |
+| users | id, name, email, phone, role, region |
+| sensor | id\_sensor, nama\_lokasi, latitude, longitude, status\_perangkat, api\_token |
+| riwayat\_sensor | id\_sensor, ketinggian\_air, waktu\_catat; modul ini menulis baris baru lewat API sensor |
+
+Struktur `users` mengikuti migration auth yang sudah ada. Semua foreign key `id_user` di tabel modul menunjuk ke `users.id`.
+
+| Kolom users | Tipe | Null | Keterangan |
+| --- | --- | --- | --- |
+| id (PK) | BIGINT UNSIGNED | Tidak |  |
+| name | VARCHAR(255) | Tidak | Nama lengkap |
+| email | VARCHAR(255) | Tidak | Unik |
+| email\_verified\_at | TIMESTAMP | Ya |  |
+| password | VARCHAR(255) | Tidak | Hash |
+| remember\_token | VARCHAR(100) | Ya |  |
+| role | VARCHAR(20) | Tidak | Default warga |
+| phone | VARCHAR(20) | Ya | Unik, format +628... |
+| region | VARCHAR(100) | Ya | Wilayah pantauan, bukan alamat |
+| consented\_at | TIMESTAMP | Ya |  |
+| created\_at, updated\_at | TIMESTAMP | Ya |  |
+
+Tabel `users` tidak menyimpan alamat. Lokasi warga diambil dari latitude, longitude, kecamatan, dan kelurahan pada `permintaan_bantuan`.
 
 ## Nilai yang valid
 
@@ -109,7 +150,8 @@ Kolom pilihan disimpan sebagai VARCHAR(20) mengikuti skema gabungan; nilainya di
 
 | Kolom | Nilai valid (tulisan persis) |
 | --- | --- |
-| users.peran | warga, relawan, admin |
+| users.role | warga, relawan, admin |
+| sensor.status\_perangkat | Aktif, Nonaktif |
 | permintaan\_bantuan.status\_bantuan | Permintaan Diterima, Relawan Ditemukan, Dalam Perjalanan, Selesai |
 | permintaan\_bantuan.tingkat\_prioritas | Darurat, Tinggi, Sedang |
 | permintaan\_bantuan.kategori\_bantuan, profil\_relawan.keahlian | evakuasi, makanan, air\_bersih, obat, penyelamatan |
@@ -146,14 +188,14 @@ Index dipilih dari query yang paling sering jalan: daftar permintaan aktif per s
 
 | Foreign key | ON DELETE | Alasan |
 | --- | --- | --- |
-| permintaan\_bantuan.id\_user → users | RESTRICT | Riwayat permintaan tidak boleh hilang |
+| permintaan\_bantuan.id\_user → users.id | RESTRICT | Riwayat permintaan tidak boleh hilang |
 | permintaan\_bantuan.id\_sensor → sensor | SET NULL | Sensor bisa dicopot tanpa menghapus permintaan |
 | penugasan\_relawan.id\_bantuan → permintaan\_bantuan | CASCADE | Ikut terhapus bersama permintaannya |
-| penugasan\_relawan.id\_user → users | RESTRICT |  |
+| penugasan\_relawan.id\_user → users.id | RESTRICT |  |
 | riwayat\_status.id\_bantuan → permintaan\_bantuan | CASCADE |  |
-| riwayat\_status.id\_user → users | SET NULL |  |
-| profil\_relawan.id\_user → users | CASCADE | Profil ikut terhapus bersama akun |
-| notifikasi.id\_user → users | CASCADE |  |
+| riwayat\_status.id\_user → users.id | SET NULL |  |
+| profil\_relawan.id\_user → users.id | CASCADE | Profil ikut terhapus bersama akun |
+| notifikasi.id\_user → users.id | CASCADE |  |
 
 Akun relawan atau warga tidak dihapus dari aplikasi; admin cukup menonaktifkannya (status Tidak Tersedia untuk relawan).
 

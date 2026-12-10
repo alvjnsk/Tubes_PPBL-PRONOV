@@ -150,7 +150,7 @@ Di laptop, jalankan `php artisan schedule:work` agar job berjalan tanpa cron.
 
 - Kata sandi di-hash bawaan Laravel; token Sanctum dibuat saat login dan dihapus saat logout.
 - Setiap rute diberi middleware `auth:sanctum` + `role:<peran>`; data warga lain tidak pernah dikembalikan (cek kepemilikan di controller).
-- Nomor HP dan alamat warga hanya dikirim ke admin dan relawan yang penugasannya berstatus Diterima.
+- Nomor HP dan lokasi lengkap warga hanya dikirim ke admin dan relawan yang penugasannya berstatus Diterima.
 - Token sensor disimpan dalam bentuk hash di `sensor.api_token`; request sensor dicek oleh `SensorTokenAuth`.
 - Semua input lewat Form Request; koordinat dicek berada di dalam Kota Bandung.
 - Rilis memakai HTTPS (Let's Encrypt); di laptop cukup HTTP.

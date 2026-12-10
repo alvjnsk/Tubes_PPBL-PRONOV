@@ -54,7 +54,7 @@ Modul ini punya tiga peran manusia dan satu perangkat keras. Semua peran memakai
 | Atur status tersedia dan profil relawan | – | – | Ya | – |
 | Lihat penugasan, terima atau tolak tugas | – | – | Hanya tugas miliknya | – |
 | Ubah status penanganan | – | – | Hanya tugas yang diterimanya | – |
-| Lihat no. HP dan alamat lengkap warga | – | – | Setelah menerima tugas | Ya |
+| Lihat no. HP dan lokasi lengkap warga | – | – | Setelah menerima tugas | Ya |
 | Peta permintaan | – | – | Ya | Ya |
 | Dashboard dan daftar semua permintaan | – | – | – | Ya |
 | Kelola data relawan | – | – | – | Ya |
@@ -254,7 +254,7 @@ Modul ini memakai 8 tabel dari skema relasi gabungan FloodSense (Gambar 3.42 dan
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
-| users | id\_user, nama\_lengkap, email, kata\_sandi, nomor\_telepon, alamat, peran, dibuat\_pada | Milik tim; pastikan peran (warga/relawan/admin) dan nomor\_telepon ada |
+| users | id, name, email, password, phone, role, region, consented\_at, created\_at, updated\_at | Milik tim; role = warga/relawan/admin; tidak ada kolom alamat |
 | profil\_relawan | id\_relawan, id\_user, keahlian, perlengkapan, kecamatan, status\_ketersediaan, latitude\_terkini, longitude\_terkini | Satu baris per akun relawan; kecamatan = kolom usulan tambahan |
 | permintaan\_bantuan | id\_bantuan, id\_user, id\_sensor, kode\_permintaan, jumlah\_orang, kondisi\_rentan, kategori\_bantuan, deskripsi, latitude, longitude, kecamatan, kelurahan, ketinggian\_air, skor\_prioritas, tingkat\_prioritas, status\_bantuan, dibuat\_pada | id\_sensor, kode\_permintaan, kondisi\_rentan, deskripsi, kecamatan, kelurahan, ketinggian\_air = kolom usulan tambahan |
 | penugasan\_relawan | id\_penugasan, id\_bantuan, id\_user, jarak\_km, skor\_kecocokan, status\_penugasan, waktu\_ditugaskan, waktu\_respon, waktu\_selesai | Satu baris per percobaan penugasan; id\_user = relawan |
@@ -263,7 +263,7 @@ Modul ini memakai 8 tabel dari skema relasi gabungan FloodSense (Gambar 3.42 dan
 | sensor | id\_sensor, nama\_lokasi, latitude, longitude, status\_perangkat, batas\_ambang, api\_token | Milik modul sensor; api\_token = kolom usulan tambahan, disimpan dalam bentuk hash |
 | riwayat\_sensor | id\_riwayat\_sensor, id\_sensor, ketinggian\_air, waktu\_catat | Milik modul sensor; dipakai untuk C4 |
 
-Tipe data mengikuti skema gabungan: INT untuk id, DECIMAL(10,8)/DECIMAL(11,8) untuk koordinat, VARCHAR(20) untuk peran, tingkat prioritas, dan status (nilainya divalidasi di API), TIMESTAMP untuk waktu. Data kecamatan Kota Bandung yang sudah ada di repo dipakai untuk pilihan kecamatan relawan dan validasi lokasi permintaan.
+Tipe data mengikuti skema gabungan: INT untuk id (kecuali users.id dan semua foreign key id\_user yang BIGINT), DECIMAL(10,8)/DECIMAL(11,8) untuk koordinat, VARCHAR(20) untuk role, tingkat prioritas, dan status (nilainya divalidasi di API), TIMESTAMP untuk waktu. Data kecamatan Kota Bandung yang sudah ada di repo dipakai untuk pilihan kecamatan relawan dan validasi lokasi permintaan.
 
 ### Kontrak API sensor (masuk)
 
@@ -314,7 +314,7 @@ Target mengikuti Tabel 3.2 dan 3.3 proposal; yang ditandai *usulan* adalah tamba
 | Tampilan | Aplikasi Android dengan tampilan sederhana, jelas di layar 360 dp, tombol utama minimal 48 dp, bahasa sederhana | Uji di ponsel Android |
 | Kinerja | Layar peta termuat ≤ 3 detik di jaringan seluler (KK-10); simpan permintaan dan hitung skor ≤ 2 detik *(usulan)* | Flutter DevTools, log waktu respons API |
 | Keamanan | Kata sandi di-hash (bawaan Laravel), token Sanctum per pengguna, token API sensor, validasi semua input, HTTPS saat rilis | Uji *black box* input salah |
-| Privasi | No. HP dan alamat lengkap warga hanya terlihat oleh admin dan relawan yang menerima tugas; lacak publik tanpa data pribadi | Uji hak akses per peran |
+| Privasi | No. HP dan lokasi lengkap warga hanya terlihat oleh admin dan relawan yang menerima tugas; lacak publik tanpa data pribadi | Uji hak akses per peran |
 | Keandalan | Permintaan tetap tersimpan walaupun data sensor tidak ada (C4 = 0) | Uji dengan sensor simulasi dimatikan |
 | Kompatibilitas | Android 8.0 (API 26) atau lebih baru | Uji di emulator dan ponsel |
 | Biaya | Hanya perangkat lunak sumber terbuka dan peta OpenStreetMap (flutter\_map) | – |

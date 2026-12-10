@@ -46,7 +46,7 @@ Relawan wajib melengkapi profil sebelum sakelar Tersedia bisa dinyalakan. Penuga
 | Lengkapi Profil | Pilih keahlian (5 kategori), perlengkapan, kecamatan | GET/PUT /relawan/profil | Muncul otomatis saat profil belum lengkap |
 | Beranda relawan | Sakelar "Tersedia menerima tugas", kartu penugasan baru (skor, level, kebutuhan, jarak, hitung mundur), kartu tugas aktif | GET /penugasan, PATCH /relawan/ketersediaan; polling 30 detik | Tidak tersedia → "Nyalakan Tersedia untuk menerima tugas"; tidak ada tugas → "Belum ada penugasan" |
 | Detail Penugasan | Skor + rincian, kebutuhan, jumlah orang, kondisi, air, jarak + perkiraan tempuh, peta kecil; tombol Ambil Tugas dan Tolak | GET /penugasan/{id}, POST terima/tolak | Waktu habis → tombol mati + "Penugasan dialihkan ke relawan lain"; Tolak → pilihan alasan opsional |
-| Tugas Aktif | Nama dan nomor warga (tombol Telepon/WhatsApp), alamat, tombol "Buka di Google Maps", tombol status berikutnya (Berangkat → Selesai) | GET /penugasan/{id}, POST /penugasan/{id}/status | Konfirmasi sebelum Selesai |
+| Tugas Aktif | Nama dan nomor warga (tombol Telepon/WhatsApp), alamat (hasil geocoding dari koordinat), tombol "Buka di Google Maps", tombol status berikutnya (Berangkat → Selesai) | GET /penugasan/{id}, POST /penugasan/{id}/status | Konfirmasi sebelum Selesai |
 | Peta Permintaan | Penanda permintaan berwarna sesuai level + titik sensor | GET /peta/permintaan | Hanya permintaan aktif |
 
 ## Layar admin/koordinator

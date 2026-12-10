@@ -76,7 +76,7 @@ Mengembalikan daftar `{kode_permintaan, status_bantuan, tingkat_prioritas, dibua
 
 ### GET /permintaan/{kode} — detail milik sendiri (Warga)
 
-Semua kolom permintaan + `riwayat` (status, waktu, catatan) + `relawan` (nama, nomor\_telepon, perkiraan\_tiba\_menit) bila sudah ada yang menerima. 404 jika kode bukan milik warga tersebut.
+Semua kolom permintaan + `riwayat` (status, waktu, catatan) + `relawan` (name, phone, perkiraan\_tiba\_menit) bila sudah ada yang menerima. 404 jika kode bukan milik warga tersebut.
 
 ### GET /lacak/{kode} — lacak publik (tanpa login)
 
@@ -102,7 +102,7 @@ Semua endpoint di bagian ini memerlukan peran relawan.
 | PUT /relawan/profil | Lengkapi profil | keahlian\[\] (≥ 1), perlengkapan, kecamatan | Profil tersimpan |
 | PATCH /relawan/ketersediaan | Nyalakan/matikan Tersedia | tersedia (boolean), latitude, longitude | status\_ketersediaan baru; 409 jika sedang Bertugas dan ingin mematikan |
 | GET /penugasan | Tugas baru + tugas aktif | – | `baru`: penugasan Menunggu Respons; `aktif`: penugasan Diterima |
-| GET /penugasan/{id} | Detail penugasan | – | Permintaan (skor, level, kebutuhan, jumlah orang, kondisi, air, jarak, sisa waktu respons); nomor HP dan alamat warga hanya jika sudah Diterima |
+| GET /penugasan/{id} | Detail penugasan | – | Permintaan (skor, level, kebutuhan, jumlah orang, kondisi, air, jarak, sisa waktu respons); nomor HP warga hanya jika sudah Diterima |
 | POST /penugasan/{id}/terima | Ambil tugas | – | Penugasan Diterima, permintaan Relawan Ditemukan, relawan Bertugas; 409 jika sudah kedaluwarsa |
 | POST /penugasan/{id}/tolak | Tolak tugas | alasan (opsional) | Penugasan Ditolak, sistem langsung mencari relawan berikutnya |
 | POST /penugasan/{id}/status | Majukan status | status: Dalam Perjalanan atau Selesai, catatan (opsional) | Status baru + riwayat; 422 jika melompat; saat Selesai relawan kembali Tersedia |
@@ -132,7 +132,7 @@ Perkiraan tempuh dihitung kasar dari jarak dengan kecepatan 20 km/jam *(usulan)*
 | GET /admin/permintaan | Admin | Daftar permintaan | ?status=&tingkat=&cari=&page= | urut skor tertinggi |
 | GET /admin/permintaan/{id} | Admin | Detail | – | semua kolom + rincian skor + daftar penugasan (relawan, jarak, skor\_kecocokan, status\_penugasan) + data kontak warga |
 | GET /admin/relawan | Admin | Daftar relawan | ?status=&kecamatan= | profil + jumlah tugas selesai |
-| POST /admin/relawan | Admin | Tambah relawan | nama\_lengkap, email, nomor\_telepon, kata\_sandi, keahlian\[\], kecamatan | akun + profil dibuat |
+| POST /admin/relawan | Admin | Tambah relawan | name, email, phone, password, keahlian\[\], kecamatan | akun + profil dibuat |
 | PATCH /admin/relawan/{id} | Admin | Ubah / nonaktifkan | keahlian\[\], kecamatan, status\_ketersediaan | profil baru |
 | POST /admin/sensor/{id}/manual | Admin | Input air manual (demo) | ketinggian\_air | baris riwayat\_sensor baru |
 | GET /admin/rekap | Admin | Unduh CSV | ?dari=&sampai= | file CSV (kode, waktu, kecamatan, level, status, relawan, waktu selesai) |
