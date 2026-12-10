@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Modules\Assistance\PermintaanBantuan;
 use App\Modules\Assistance\ProfilRelawan;
+use App\Modules\Assistance\SawService;
 use App\Modules\Assistance\Sensor;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DataUjiSeeder;
@@ -33,6 +34,23 @@ class AssistanceDatabaseTest extends TestCase
         $permintaan = PermintaanBantuan::first();
         $this->assertSame('warga2@floodsense.test', $permintaan->user->email);
         $this->assertCount(1, $permintaan->riwayat);
+    }
+
+    public function test_skor_data_uji_sama_dengan_saw_service(): void
+    {
+        $this->freezeSecond();
+        $this->seed(DataUjiSeeder::class);
+
+        $gedebage = Sensor::where('nama_lokasi', 'like', 'SNS-GDB-01%')->sole();
+        $this->assertSame(85.0, $gedebage->riwayat()->sole()->ketinggian_air);
+
+        foreach (PermintaanBantuan::all() as $p) {
+            $hasil = (new SawService)->hitung(
+                $p->jumlah_orang, $p->kondisi_rentan, $p->kategori_bantuan,
+                $p->ketinggian_air, (int) $p->dibuat_pada->diffInMinutes(now()),
+            );
+            $this->assertSame([$p->skor_prioritas, $p->tingkat_prioritas], [$hasil['skor'], $hasil['tingkat']]);
+        }
     }
 
     public function test_admin_dibuat_hanya_jika_env_diisi(): void

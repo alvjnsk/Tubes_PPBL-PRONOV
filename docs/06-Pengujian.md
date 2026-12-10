@@ -44,7 +44,7 @@ Data ini dibuat lewat seeder agar setiap anggota tim punya kondisi awal yang sam
 
 | Kode | Lokasi | Ketinggian air |
 | --- | --- | --- |
-| SNS-GDB-01 | Gedebage (-6.9567, 107.6935) | 60 cm |
+| SNS-GDB-01 | Gedebage (-6.9567, 107.6935) | 85 cm |
 | SNS-BJS-01 | Bojongsoang (-6.9800, 107.6350) | 20 cm |
 
 **Vektor uji SAW** (hasil yang diharapkan)

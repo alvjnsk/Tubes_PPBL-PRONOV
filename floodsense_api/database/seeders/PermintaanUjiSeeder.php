@@ -19,7 +19,7 @@ class PermintaanUjiSeeder extends Seeder
         }
 
         // Pembacaan sensor uji, dicatat ulang setiap dijalankan agar tetap baru.
-        foreach (['SNS-GDB-01' => 60, 'SNS-BJS-01' => 20] as $kode => $air) {
+        foreach (['SNS-GDB-01' => 85, 'SNS-BJS-01' => 20] as $kode => $air) {
             $sensor = Sensor::where('nama_lokasi', 'like', "{$kode}%")->firstOrFail();
             RiwayatSensor::create(['id_sensor' => $sensor->id_sensor, 'ketinggian_air' => $air, 'waktu_catat' => now()]);
         }
