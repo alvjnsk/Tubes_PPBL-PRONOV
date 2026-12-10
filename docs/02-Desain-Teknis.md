@@ -59,7 +59,7 @@ app/
     User.php  ProfilRelawan.php  PermintaanBantuan.php  PenugasanRelawan.php
     RiwayatStatus.php  Notifikasi.php  Sensor.php  RiwayatSensor.php
   Services/
-    PrioritasService.php            # hitung skor SAW + level
+    SawService.php                  # hitung skor SAW + level
     PencocokanService.php           # Haversine, filter, urutkan, buat penugasan
     StatusService.php               # ubah status sesuai alur + tulis riwayat
     NotifikasiService.php
@@ -125,7 +125,7 @@ Tiga proses inti dijalankan dalam transaksi database agar data tidak setengah te
 
 1. `StorePermintaanRequest` memvalidasi isian dan memastikan warga tidak punya permintaan aktif lain.
 2. `SensorService` mencari sensor aktif terdekat (≤ 3 km, pembacaan ≤ 15 menit) dan mengambil ketinggian air terbarunya; jika tidak ada, nilai C4 = 0.
-3. `PrioritasService` menghitung skor SAW dan level; `KodePermintaanService` membuat kode FS-YYMM-NNNN.
+3. `SawService` menghitung skor SAW dan level; `KodePermintaanService` membuat kode FS-YYMM-NNNN.
 4. Data disimpan ke `permintaan_bantuan` berstatus **Permintaan Diterima** dan satu baris ditulis ke `riwayat_status`.
 5. `PencocokanService::rekomendasikan()` dipanggil (lihat di bawah), lalu API mengembalikan kode, skor, dan level.
 
