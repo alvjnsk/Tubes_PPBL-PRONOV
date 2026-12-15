@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import 'lacak_status_page.dart';
+import 'lokasi_service.dart';
 import 'tampilan_bantuan.dart';
 
 class AjukanPermintaanPage extends StatefulWidget {
   final Api api;
-  const AjukanPermintaanPage({super.key, required this.api});
+  final LokasiService lokasi;
+  const AjukanPermintaanPage({super.key, required this.api, LokasiService? lokasi}) : lokasi = lokasi ?? const LokasiService();
   @override State<AjukanPermintaanPage> createState() => _AjukanPermintaanPageState();
 }
 
@@ -82,6 +84,7 @@ class _AjukanPermintaanPageState extends State<AjukanPermintaanPage> {
       pilihan('Kondisi rentan (opsional)', kondisiRentan, rentan),
       Field(key: const Key('kecamatan'), label: 'Kecamatan', hint: 'Contoh: Bandung Kulon', icon: Icons.map_outlined, controller: kecamatan, validator: _wajib),
       Field(key: const Key('kelurahan'), label: 'Kelurahan (opsional)', hint: 'Contoh: Caringin', icon: Icons.location_city_outlined, controller: kelurahan),
+      TombolLokasiSaya(service: widget.lokasi, onLokasi: (la, lo) => setState(() { lat.text = la.toStringAsFixed(6); lng.text = lo.toStringAsFixed(6); })),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Field(key: const Key('lat'), label: 'Latitude', hint: '-6.9175', icon: Icons.my_location, controller: lat, keyboard: const TextInputType.numberWithOptions(signed: true, decimal: true), validator: _koordinat)), const SizedBox(width: 10),
         Expanded(child: Field(key: const Key('lng'), label: 'Longitude', hint: '107.6191', icon: Icons.place_outlined, controller: lng, keyboard: const TextInputType.numberWithOptions(signed: true, decimal: true), validator: _koordinat)),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'lokasi_service.dart';
 
 // Warna mengikuti docs/05-Layar; "Menunggu Verifikasi" dan "Ditolak" belum ada di docs.
 const kategoriBantuan = <String, String>{'evakuasi': 'Evakuasi', 'makanan': 'Makanan', 'air_bersih': 'Air bersih', 'obat': 'Obat-obatan', 'penyelamatan': 'Penyelamatan'};
@@ -38,4 +39,38 @@ class BarisIkon extends StatelessWidget {
   final IconData ikon; final String teks;
   const BarisIkon(this.ikon, this.teks, {super.key});
   @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(ikon, size: 16, color: const Color(0xFF66677C)), const SizedBox(width: 8), Expanded(child: Text(teks, style: const TextStyle(fontSize: 13)))]));
+}
+
+/// Tombol "Gunakan lokasi saya": minta izin, ambil posisi, lalu panggil [onLokasi] bila di dalam Kota Bandung.
+class TombolLokasiSaya extends StatefulWidget {
+  final LokasiService service;
+  final void Function(double lat, double lng) onLokasi;
+  const TombolLokasiSaya({super.key, required this.service, required this.onLokasi});
+  @override State<TombolLokasiSaya> createState() => _TombolLokasiSayaState();
+}
+
+class _TombolLokasiSayaState extends State<TombolLokasiSaya> {
+  bool busy = false;
+
+  Future<void> ambil() async {
+    if (busy) return;
+    setState(() => busy = true);
+    LokasiHasil hasil;
+    try { hasil = await widget.service.ambilLokasi(); } catch (_) { hasil = const LokasiHasil.gagal(LokasiGalat.tidakDiketahui); }
+    if (!mounted) return;
+    setState(() => busy = false);
+    String pesan = hasil.pesan;
+    if (hasil.berhasil) {
+      if (dalamKotaBandung(hasil.latitude!, hasil.longitude!)) { widget.onLokasi(hasil.latitude!, hasil.longitude!); pesan = 'Lokasi Anda sudah diisikan.'; }
+      else { pesan = 'Lokasi Anda di luar Kota Bandung, jadi tidak diisikan. Isi koordinat secara manual.'; }
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
+  }
+
+  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 12), child: OutlinedButton.icon(
+    onPressed: busy ? null : ambil,
+    icon: busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location, size: 19),
+    label: Text(busy ? 'Mengambil lokasi...' : 'Gunakan lokasi saya'),
+    style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+  ));
 }

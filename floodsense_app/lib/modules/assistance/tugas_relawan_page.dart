@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
+import 'lokasi_service.dart';
 import 'tampilan_bantuan.dart';
-
-// Batas kotak Kota Bandung, sama dengan config/floodsense.php (batas_kota) di backend.
-const _latMin = -7.05, _latMax = -6.82, _lngMin = 107.50, _lngMax = 107.76;
 
 class TugasRelawanPage extends StatefulWidget {
   final Api api;
-  const TugasRelawanPage({super.key, required this.api});
+  final LokasiService lokasi;
+  const TugasRelawanPage({super.key, required this.api, LokasiService? lokasi}) : lokasi = lokasi ?? const LokasiService();
   @override State<TugasRelawanPage> createState() => _TugasRelawanPageState();
 }
 
@@ -49,8 +48,8 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
   }
 
   double? _angka(String v) => double.tryParse(v.trim().replaceAll(',', '.'));
-  String? _cekLat(String? v) { final n = _angka(v ?? ''); return n == null ? 'Isi dengan angka' : (n < _latMin || n > _latMax) ? 'Lokasi di luar Kota Bandung.' : null; }
-  String? _cekLng(String? v) { final n = _angka(v ?? ''); return n == null ? 'Isi dengan angka' : (n < _lngMin || n > _lngMax) ? 'Lokasi di luar Kota Bandung.' : null; }
+  String? _cekLat(String? v) { final n = _angka(v ?? ''); return n == null ? 'Isi dengan angka' : (n < batasLatMin || n > batasLatMax) ? 'Lokasi di luar Kota Bandung.' : null; }
+  String? _cekLng(String? v) { final n = _angka(v ?? ''); return n == null ? 'Isi dengan angka' : (n < batasLngMin || n > batasLngMax) ? 'Lokasi di luar Kota Bandung.' : null; }
 
   Future<void> ubah(String status) async {
     if (ubahBusy) return;
@@ -106,6 +105,7 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
       if (errorKet != null) Text(errorKet!, style: const TextStyle(color: Color(0xFF9C2424), fontSize: 12))
       else if (bertugas) const Text('Anda sedang bertugas, jadi status tidak bisa diubah. Status kembali Tersedia otomatis setelah tugas selesai.', style: TextStyle(color: muted, fontSize: 12))
       else ...[
+        TombolLokasiSaya(service: widget.lokasi, onLokasi: (la, lo) => setState(() { lat.text = la.toStringAsFixed(6); lng.text = lo.toStringAsFixed(6); })),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(child: Field(key: const Key('lat'), label: 'Latitude', hint: '-6.9175', icon: Icons.my_location, controller: lat, keyboard: const TextInputType.numberWithOptions(signed: true, decimal: true), validator: _cekLat)), const SizedBox(width: 10),
           Expanded(child: Field(key: const Key('lng'), label: 'Longitude', hint: '107.6191', icon: Icons.place_outlined, controller: lng, keyboard: const TextInputType.numberWithOptions(signed: true, decimal: true), validator: _cekLng)),
