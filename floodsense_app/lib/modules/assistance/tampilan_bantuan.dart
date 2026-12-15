@@ -32,3 +32,10 @@ class Lencana extends StatelessWidget {
   const Lencana(this.teks, this.warna, {super.key});
   @override Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: warna, borderRadius: BorderRadius.circular(30)), child: Text(teks, style: TextStyle(color: warna.computeLuminance() > 0.5 ? const Color(0xFF3B2F00) : Colors.white, fontSize: 12, fontWeight: FontWeight.w700)));
 }
+
+/// Satu baris info dengan ikon kecil di kiri.
+class BarisIkon extends StatelessWidget {
+  final IconData ikon; final String teks;
+  const BarisIkon(this.ikon, this.teks, {super.key});
+  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(ikon, size: 16, color: const Color(0xFF66677C)), const SizedBox(width: 8), Expanded(child: Text(teks, style: const TextStyle(fontSize: 13)))]));
+}
