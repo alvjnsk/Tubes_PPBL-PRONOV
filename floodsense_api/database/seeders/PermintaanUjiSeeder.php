@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Modules\Assistance\KodePermintaanService;
 use App\Modules\Assistance\PermintaanBantuan;
 use App\Modules\Assistance\RiwayatSensor;
 use App\Modules\Assistance\RiwayatStatus;
@@ -45,7 +46,7 @@ class PermintaanUjiSeeder extends Seeder
             $waktu = now()->subMinutes($menit);
             $permintaan = PermintaanBantuan::create([
                 'id_user' => $warga->id,
-                'kode_permintaan' => $this->kodeBerikutnya(),
+                'kode_permintaan' => (new KodePermintaanService)->berikutnya($waktu),
                 'jumlah_orang' => $orang,
                 'kondisi_rentan' => $rentan,
                 'kategori_bantuan' => $kategori,
@@ -66,14 +67,5 @@ class PermintaanUjiSeeder extends Seeder
                 'dibuat_pada' => $waktu,
             ]);
         }
-    }
-
-    // Sementara sampai KodePermintaanService dibuat (PB-06).
-    private function kodeBerikutnya(): string
-    {
-        $awalan = 'FS-'.now()->format('ym').'-';
-        $terakhir = PermintaanBantuan::where('kode_permintaan', 'like', "{$awalan}%")->max('kode_permintaan');
-
-        return $awalan.sprintf('%04d', (int) substr((string) $terakhir, -4) + 1);
     }
 }

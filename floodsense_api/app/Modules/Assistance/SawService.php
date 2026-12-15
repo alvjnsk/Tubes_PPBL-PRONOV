@@ -56,6 +56,14 @@ class SawService
         ];
     }
 
+    // Kategori bernilai tertinggi di depan: itulah kebutuhan utama.
+    public function urutkanKategori(array $kategori): array
+    {
+        usort($kategori, fn (string $a, string $b) => self::NILAI_KATEGORI[$b] <=> self::NILAI_KATEGORI[$a]);
+
+        return $kategori;
+    }
+
     private function tingkat(int $skor, array $kategori): string
     {
         // Penyelamatan selalu Darurat; skornya tetap apa adanya untuk urutan.
