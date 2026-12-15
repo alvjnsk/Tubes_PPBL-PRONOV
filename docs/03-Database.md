@@ -39,7 +39,7 @@ Kolom bertanda PK adalah primary key auto increment, FK adalah foreign key. Kolo
 | deskripsi | TEXT | Ya | NULL | Catatan warga |
 | latitude | DECIMAL(10,8) | Tidak |  |  |
 | longitude | DECIMAL(11,8) | Tidak |  |  |
-| kecamatan | VARCHAR(50) | Tidak |  | Dari data kecamatan Kota Bandung |
+| kecamatan | VARCHAR(50) | Tidak |  | Teks bebas; lokasi divalidasi dari koordinat |
 | kelurahan | VARCHAR(50) | Ya | NULL |  |
 | ketinggian\_air | DECIMAL(6,2) | Ya | NULL | cm, NULL = tidak ada data sensor (C4 = 0) |
 | skor\_prioritas | DECIMAL(5,2) | Tidak | 0 | 0–100 |

@@ -263,7 +263,7 @@ Modul ini memakai 8 tabel dari skema relasi gabungan FloodSense (Gambar 3.42 dan
 | sensor | id\_sensor, nama\_lokasi, latitude, longitude, status\_perangkat, batas\_ambang, api\_token | Milik modul sensor; api\_token = kolom usulan tambahan, disimpan dalam bentuk hash |
 | riwayat\_sensor | id\_riwayat\_sensor, id\_sensor, ketinggian\_air, waktu\_catat | Milik modul sensor; dipakai untuk C4 |
 
-Tipe data mengikuti skema gabungan: INT untuk id (kecuali users.id dan semua foreign key id\_user yang BIGINT), DECIMAL(10,8)/DECIMAL(11,8) untuk koordinat, VARCHAR(20) untuk role, tingkat prioritas, dan status (nilainya divalidasi di API), TIMESTAMP untuk waktu. Data kecamatan Kota Bandung yang sudah ada di repo dipakai untuk pilihan kecamatan relawan dan validasi lokasi permintaan.
+Tipe data mengikuti skema gabungan: INT untuk id (kecuali users.id dan semua foreign key id\_user yang BIGINT), DECIMAL(10,8)/DECIMAL(11,8) untuk koordinat, VARCHAR(20) untuk role, tingkat prioritas, dan status (nilainya divalidasi di API), TIMESTAMP untuk waktu. Lokasi permintaan divalidasi dengan batas koordinat Kota Bandung (lintang -7.05 s.d. -6.82, bujur 107.50 s.d. 107.76); kecamatan dan kelurahan disimpan sebagai teks bebas.
 
 ### Kontrak API sensor (masuk)
 

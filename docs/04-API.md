@@ -42,9 +42,9 @@ Waktu dikirim dalam ISO 8601 zona +07:00, angka desimal sebagai number, dan daft
 | jumlah\_orang | integer | Ya | ≥ 1 |
 | kategori\_bantuan | array string | Ya | ≥ 1, dari: evakuasi, makanan, air\_bersih, obat, penyelamatan |
 | kondisi\_rentan | array string | Tidak | dari: lansia, anak, ibu\_hamil, disabilitas, sakit |
-| latitude, longitude | number | Ya | Di dalam Kota Bandung |
-| kecamatan | string | Ya | Ada di data kecamatan |
-| kelurahan | string | Tidak |  |
+| latitude, longitude | number | Ya | Di dalam batas Kota Bandung: lintang -7.05 s.d. -6.82, bujur 107.50 s.d. 107.76 |
+| kecamatan | string | Ya | Teks bebas, ≤ 50 karakter |
+| kelurahan | string | Tidak | Teks bebas, ≤ 50 karakter |
 | deskripsi | string | Tidak | ≤ 500 karakter |
 
 ```json
