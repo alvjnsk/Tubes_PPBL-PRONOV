@@ -3,10 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Modules\Assistance\MatchingService;
+use App\Modules\Assistance\PenugasanRelawan;
 use App\Modules\Assistance\PermintaanBantuan;
+use App\Modules\Assistance\ProfilRelawan;
 use Database\Seeders\DataUjiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Mockery\MockInterface;
+use RuntimeException;
 use Tests\TestCase;
 
 class VerifikasiPermintaanTest extends TestCase
@@ -143,5 +148,59 @@ class VerifikasiPermintaanTest extends TestCase
         $this->getJson('/api/permintaan/antrean')->assertForbidden();
 
         $this->assertSame('Menunggu Verifikasi', $p->fresh()->status_bantuan);
+    }
+
+    public function test_verifikasi_menawarkan_ke_relawan_terbaik(): void
+    {
+        $p = $this->kirimSebagaiWarga1(); // evakuasi di Gedebage
+        $this->masuk('admin');
+        $this->assertSame(0, PenugasanRelawan::count());
+
+        $this->postJson("/api/permintaan/{$p->id_bantuan}/verifikasi")->assertOk();
+
+        // relawan1: Tersedia, evakuasi, sekitar 2 km (seeder).
+        $relawan1 = User::where('email', 'relawan1@floodsense.test')->sole();
+        $tugas = PenugasanRelawan::sole();
+        $this->assertSame([$p->id_bantuan, $relawan1->id, 'Menunggu Respons'], [$tugas->id_bantuan, $tugas->id_user, $tugas->status_penugasan]);
+        $this->assertEqualsWithDelta(2.0, $tugas->jarak_km, 0.01);
+        $this->assertSame('Tersedia', ProfilRelawan::where('id_user', $relawan1->id)->value('status_ketersediaan'));
+        $this->assertSame('Permintaan Diterima', $p->fresh()->status_bantuan);
+    }
+
+    public function test_verifikasi_tetap_sukses_tanpa_relawan(): void
+    {
+        $p = $this->kirimSebagaiWarga1();
+        ProfilRelawan::query()->update(['status_ketersediaan' => 'Tidak Tersedia']);
+        $this->masuk('admin');
+
+        $this->postJson("/api/permintaan/{$p->id_bantuan}/verifikasi")
+            ->assertOk()
+            ->assertJsonPath('data.status_bantuan', 'Permintaan Diterima');
+
+        $this->assertSame(0, PenugasanRelawan::count());
+    }
+
+    public function test_kegagalan_matching_tidak_membatalkan_verifikasi(): void
+    {
+        $p = $this->kirimSebagaiWarga1();
+        $this->mock(MatchingService::class, fn (MockInterface $m) => $m->shouldReceive('tawarkan')->once()->andThrow(new RuntimeException('gagal')));
+        $this->masuk('admin');
+
+        $this->postJson("/api/permintaan/{$p->id_bantuan}/verifikasi")
+            ->assertOk()
+            ->assertJsonPath('data.status_bantuan', 'Permintaan Diterima');
+
+        $this->assertSame('Permintaan Diterima', $p->fresh()->status_bantuan);
+        $this->assertSame(2, $p->riwayat()->count());
+    }
+
+    public function test_tolak_tidak_menawarkan_ke_relawan(): void
+    {
+        $p = $this->kirimSebagaiWarga1();
+        $this->masuk('admin');
+
+        $this->postJson("/api/permintaan/{$p->id_bantuan}/tolak", ['alasan' => 'Lokasi tidak sesuai'])->assertOk();
+
+        $this->assertSame(0, PenugasanRelawan::count());
     }
 }

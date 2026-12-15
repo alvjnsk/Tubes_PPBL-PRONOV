@@ -8,6 +8,9 @@ return [
  // Sensor yang dipakai untuk C4: radius dan umur pembacaan terakhir.
  'radius_sensor_km'=>(float) env('FS_RADIUS_SENSOR_KM', 3),
  'sensor_max_umur_menit'=>(int) env('FS_SENSOR_MAX_UMUR_MENIT', 15),
+ // Radius pencarian relawan: dicoba dulu radius biasa, lalu diperluas satu kali ke radius maksimum.
+ 'matching_radius_km'=>(float) env('FS_MATCHING_RADIUS_KM', 5),
+ 'matching_radius_maks_km'=>(float) env('FS_MATCHING_RADIUS_MAKS_KM', 10),
  // Batas koordinat Kota Bandung (perkiraan, berbentuk kotak).
  'batas_kota'=>['lat'=>[-7.05, -6.82], 'lng'=>[107.50, 107.76]],
 ];

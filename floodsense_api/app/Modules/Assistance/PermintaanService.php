@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class PermintaanService
 {
@@ -15,6 +16,7 @@ class PermintaanService
         private SawService $saw,
         private SensorService $sensor,
         private KodePermintaanService $kode,
+        private MatchingService $matching,
     ) {}
 
     /**
@@ -99,7 +101,16 @@ class PermintaanService
      */
     public function verifikasi(int $id, User $admin): PermintaanBantuan
     {
-        return $this->ubahDariMenunggu($id, $admin, PermintaanBantuan::DITERIMA, null);
+        $permintaan = $this->ubahDariMenunggu($id, $admin, PermintaanBantuan::DITERIMA, null);
+
+        // Di luar transaksi verifikasi: gagal mencari relawan tidak boleh membatalkannya.
+        try {
+            $this->matching->tawarkan($permintaan);
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        return $permintaan;
     }
 
     /**
