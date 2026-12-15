@@ -4,6 +4,7 @@ import 'package:floodsense_app/core/api.dart';
 import 'package:floodsense_app/core/theme.dart';
 import 'package:floodsense_app/modules/assistance/ajukan_permintaan_page.dart';
 import 'package:floodsense_app/modules/assistance/lacak_status_page.dart';
+import 'package:floodsense_app/modules/early_warning/citizen_home.dart';
 
 class FakeApi extends Api {
   final List<String> panggilan = [];
@@ -50,6 +51,15 @@ Future<void> isiFormValid(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets('beranda warga: tombol Minta Bantuan membuka Lacak Status', (t) async {
+    final api = FakeApi()..handler = (_, __) => {'success': true, 'data': null};
+    await tampil(t, CitizenHome(user: const {'name': 'Warga', 'role': 'warga'}, onLogout: () async {}, api: api));
+    await t.tap(find.text('Minta Bantuan'));
+    await t.pumpAndSettle();
+    expect(find.text('Status Bantuan'), findsOneWidget);
+    expect(find.text('Ajukan Permintaan'), findsOneWidget);
+  });
+
   group('Lacak status', () {
     testWidgets('data kosong menampilkan tombol Ajukan Permintaan', (t) async {
       final api = FakeApi()..handler = (_, __) => {'success': true, 'data': null};
