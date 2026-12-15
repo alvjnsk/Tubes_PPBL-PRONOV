@@ -3,6 +3,8 @@
 namespace App\Modules\Assistance;
 
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +44,7 @@ class PermintaanService
         User::whereKey($warga->getKey())->lockForUpdate()->first();
 
         $aktif = PermintaanBantuan::where('id_user', $warga->getKey())
-            ->where('status_bantuan', '!=', PermintaanBantuan::SELESAI)
+            ->whereNotIn('status_bantuan', PermintaanBantuan::TUTUP)
             ->value('kode_permintaan');
         if ($aktif !== null) {
             throw new PermintaanAktifException($aktif);
@@ -70,12 +72,63 @@ class PermintaanService
             'ketinggian_air' => $air,
             'skor_prioritas' => $hasil['skor'],
             'tingkat_prioritas' => $hasil['tingkat'],
+            'status_bantuan' => PermintaanBantuan::MENUNGGU,
             'dibuat_pada' => $waktu,
         ]);
 
         // id_user kosong: status pertama ditetapkan oleh sistem.
-        $permintaan->riwayat()->create(['status' => PermintaanBantuan::DITERIMA, 'dibuat_pada' => $waktu]);
+        $permintaan->riwayat()->create(['status' => PermintaanBantuan::MENUNGGU, 'dibuat_pada' => $waktu]);
 
         return ['permintaan' => $permintaan, 'sensor' => $bacaan['sensor'] ?? null, 'rincian' => $hasil['rincian']];
+    }
+
+    /** Permintaan yang menunggu verifikasi: skor tertinggi dulu, lalu yang paling lama menunggu. */
+    public function antrean(int $perHalaman = 20): LengthAwarePaginator
+    {
+        return PermintaanBantuan::with('user:id,name,phone')
+            ->where('status_bantuan', PermintaanBantuan::MENUNGGU)
+            ->orderByDesc('skor_prioritas')
+            ->orderBy('dibuat_pada')
+            ->orderBy('id_bantuan')
+            ->paginate($perHalaman);
+    }
+
+    /**
+     * @throws ModelNotFoundException
+     * @throws StatusBukanMenungguException
+     */
+    public function verifikasi(int $id, User $admin): PermintaanBantuan
+    {
+        return $this->ubahDariMenunggu($id, $admin, PermintaanBantuan::DITERIMA, null);
+    }
+
+    /**
+     * @throws ModelNotFoundException
+     * @throws StatusBukanMenungguException
+     */
+    public function tolak(int $id, User $admin, ?string $alasan = null): PermintaanBantuan
+    {
+        return $this->ubahDariMenunggu($id, $admin, PermintaanBantuan::DITOLAK, $alasan);
+    }
+
+    private function ubahDariMenunggu(int $id, User $admin, string $statusBaru, ?string $catatan): PermintaanBantuan
+    {
+        return DB::transaction(function () use ($id, $admin, $statusBaru, $catatan) {
+            // Kunci baris agar dua admin tidak memproses permintaan yang sama.
+            $permintaan = PermintaanBantuan::whereKey($id)->lockForUpdate()->firstOrFail();
+
+            if ($permintaan->status_bantuan !== PermintaanBantuan::MENUNGGU) {
+                throw new StatusBukanMenungguException($permintaan->kode_permintaan, $permintaan->status_bantuan);
+            }
+
+            $permintaan->update(['status_bantuan' => $statusBaru]);
+            $permintaan->riwayat()->create([
+                'id_user' => $admin->getKey(),
+                'status' => $statusBaru,
+                'catatan' => $catatan,
+            ]);
+
+            return $permintaan;
+        });
     }
 }

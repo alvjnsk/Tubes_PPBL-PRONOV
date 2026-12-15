@@ -12,6 +12,11 @@ Route::middleware('auth:sanctum')->group(function(){
  Route::get('/auth/me',[AuthController::class,'me']);
  Route::post('/auth/logout',[AuthController::class,'logout']);
  Route::get('/home/{role}',[AuthController::class,'home'])->whereIn('role',['warga','admin','relawan']);
+ Route::middleware(['auth:sanctum','role:admin'])->group(function(){
+ Route::get('/permintaan/antrean',[PermintaanController::class,'antrean']);
+ Route::post('/permintaan/{id}/verifikasi',[PermintaanController::class,'verifikasi'])->whereNumber('id');
+ Route::post('/permintaan/{id}/tolak',[PermintaanController::class,'tolak'])->whereNumber('id');
+});
 });
 
 // Modul Permintaan Bantuan & Relawan

@@ -2,7 +2,10 @@
 
 namespace App\Modules\Assistance;
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class PermintaanController
 {
@@ -33,5 +36,81 @@ class PermintaanController
                 'rincian_skor' => $hasil['rincian'],
             ],
         ], 201);
+    }
+
+    // GET /permintaan/antrean (admin)
+    public function antrean(PermintaanService $service): JsonResponse
+    {
+        $halaman = $service->antrean();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Antrean verifikasi',
+            'data' => $halaman->getCollection()->map(fn (PermintaanBantuan $p) => [
+                'id_bantuan' => $p->id_bantuan,
+                'kode_permintaan' => $p->kode_permintaan,
+                'status_bantuan' => $p->status_bantuan,
+                'skor_prioritas' => $p->skor_prioritas,
+                'tingkat_prioritas' => $p->tingkat_prioritas,
+                'jumlah_orang' => $p->jumlah_orang,
+                'kategori_bantuan' => explode(',', $p->kategori_bantuan),
+                'kondisi_rentan' => $p->kondisi_rentan ? explode(',', $p->kondisi_rentan) : [],
+                'deskripsi' => $p->deskripsi,
+                'latitude' => $p->latitude,
+                'longitude' => $p->longitude,
+                'kecamatan' => $p->kecamatan,
+                'kelurahan' => $p->kelurahan,
+                'ketinggian_air' => $p->ketinggian_air,
+                'dibuat_pada' => $p->dibuat_pada->toIso8601String(),
+                'warga' => ['name' => $p->user->name, 'phone' => $p->user->phone],
+            ])->all(),
+            'meta' => [
+                'page' => $halaman->currentPage(),
+                'per_page' => $halaman->perPage(),
+                'total' => $halaman->total(),
+                'last_page' => $halaman->lastPage(),
+            ],
+        ]);
+    }
+
+    // POST /permintaan/{id}/verifikasi (admin)
+    public function verifikasi(Request $request, PermintaanService $service, string $id): JsonResponse
+    {
+        return $this->proses('Permintaan diverifikasi', fn () => $service->verifikasi((int) $id, $request->user()));
+    }
+
+    // POST /permintaan/{id}/tolak (admin); alasan boleh dikosongkan
+    public function tolak(Request $request, PermintaanService $service, string $id): JsonResponse
+    {
+        $validator = Validator::make($request->all(), ['alasan' => ['nullable', 'string', 'max:500']], [
+            'alasan.max' => 'Alasan maksimal 500 karakter.',
+            'alasan.string' => 'Alasan harus berupa teks.',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => 'Data tidak valid', 'errors' => $validator->errors()], 422);
+        }
+
+        return $this->proses('Permintaan ditolak', fn () => $service->tolak((int) $id, $request->user(), $request->input('alasan')));
+    }
+
+    private function proses(string $pesan, callable $aksi): JsonResponse
+    {
+        try {
+            $p = $aksi();
+        } catch (ModelNotFoundException) {
+            return response()->json(['success' => false, 'message' => 'Permintaan tidak ditemukan.'], 404);
+        } catch (StatusBukanMenungguException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'data' => ['kode_permintaan' => $e->kodePermintaan, 'status_bantuan' => $e->statusSekarang],
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $pesan,
+            'data' => ['kode_permintaan' => $p->kode_permintaan, 'status_bantuan' => $p->status_bantuan],
+        ]);
     }
 }

@@ -52,7 +52,7 @@ class KirimPermintaanTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.kode_permintaan', 'FS-2612-0004')
-            ->assertJsonPath('data.status_bantuan', 'Permintaan Diterima')
+            ->assertJsonPath('data.status_bantuan', 'Menunggu Verifikasi')
             ->assertJsonPath('data.skor_prioritas', 77)
             ->assertJsonPath('data.tingkat_prioritas', 'Darurat')
             ->assertJsonPath('data.ketinggian_air', 85)
@@ -64,7 +64,7 @@ class KirimPermintaanTest extends TestCase
         $this->assertSame('2026-12-10T07:30:00+07:00', $p->dibuat_pada->toIso8601String());
 
         $riwayat = RiwayatStatus::where('id_bantuan', $p->id_bantuan)->sole();
-        $this->assertSame('Permintaan Diterima', $riwayat->status);
+        $this->assertSame('Menunggu Verifikasi', $riwayat->status);
         $this->assertNull($riwayat->id_user);
     }
 

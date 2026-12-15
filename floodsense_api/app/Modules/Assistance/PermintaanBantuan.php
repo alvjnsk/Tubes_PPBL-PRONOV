@@ -17,15 +17,25 @@ class PermintaanBantuan extends Model
 
     public const UPDATED_AT = null;
 
+    public const MENUNGGU = 'Menunggu Verifikasi'; // BARU
+
     public const DITERIMA = 'Permintaan Diterima';
 
     public const RELAWAN_DITEMUKAN = 'Relawan Ditemukan';
 
     public const DALAM_PERJALANAN = 'Dalam Perjalanan';
 
+    public const DITOLAK = 'Ditolak'; // BARU
+
     public const SELESAI = 'Selesai';
 
-    public const STATUS = [self::DITERIMA, self::RELAWAN_DITEMUKAN, self::DALAM_PERJALANAN, self::SELESAI];
+    public const STATUS = [ // DIUBAH: tambah MENUNGGU dan DITOLAK
+        self::MENUNGGU, self::DITERIMA, self::RELAWAN_DITEMUKAN,
+        self::DALAM_PERJALANAN, self::DITOLAK, self::SELESAI,
+    ];
+
+    // BARU: status tertutup, tidak menghalangi warga kirim permintaan baru.
+    public const TUTUP = [self::SELESAI, self::DITOLAK];
 
     public const TINGKAT = ['Darurat', 'Tinggi', 'Sedang'];
 
