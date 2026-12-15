@@ -1,4 +1,5 @@
 <?php
+use App\Modules\Assistance\PenugasanController;
 use App\Modules\Assistance\PermintaanController;
 use App\Modules\Core\AuthController;
 use Illuminate\Support\Facades\Route;
@@ -22,4 +23,13 @@ Route::middleware('auth:sanctum')->group(function(){
 // Modul Permintaan Bantuan & Relawan
 Route::middleware(['auth:sanctum','role:warga'])->group(function(){
  Route::post('/permintaan',[PermintaanController::class,'store']);
+});
+
+// Penugasan relawan
+Route::middleware(['auth:sanctum','role:relawan'])->group(function(){
+ Route::get('/penugasan',[PenugasanController::class,'index']);
+ Route::post('/penugasan/{id}/terima',[PenugasanController::class,'terima'])->whereNumber('id');
+ Route::post('/penugasan/{id}/tolak',[PenugasanController::class,'tolak'])->whereNumber('id');
+ Route::post('/penugasan/{id}/berangkat',[PenugasanController::class,'berangkat'])->whereNumber('id');
+ Route::post('/penugasan/{id}/selesai',[PenugasanController::class,'selesai'])->whereNumber('id');
 });
