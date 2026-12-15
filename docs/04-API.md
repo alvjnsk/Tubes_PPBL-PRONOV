@@ -26,9 +26,9 @@ Semua endpoint memakai prefix `/api`, JSON, dan header `Authorization: Bearer <t
 | 201 | Data baru dibuat | Kirim permintaan, data sensor |
 | 401 | Token tidak ada atau salah | Belum login |
 | 403 | Peran tidak boleh | Warga membuka endpoint admin |
-| 404 | Data tidak ada | Kode permintaan salah |
-| 409 | Konflik aturan | Warga masih punya permintaan aktif, penugasan sudah kedaluwarsa |
-| 422 | Validasi gagal atau status tidak boleh berubah | Jumlah orang 0, lompat status |
+| 404 | Data tidak ada | Kode atau id permintaan salah |
+| 409 | Konflik aturan | Warga masih punya permintaan aktif, penugasan sudah kedaluwarsa, permintaan sudah diverifikasi atau ditolak |
+| 422 | Validasi gagal atau status tidak boleh berubah | Jumlah orang 0, lompat status, alasan penolakan kurang dari 5 karakter |
 | 500 | Error server | Bug |
 
 Waktu dikirim dalam ISO 8601 zona +07:00, angka desimal sebagai number, dan daftar memakai paginasi `?page=1` dengan 20 data per halaman.
@@ -62,13 +62,15 @@ Respons 201:
 
 ```json
 { "success": true, "message": "Permintaan terkirim", "data": {
-  "kode_permintaan": "FS-2612-0042", "status_bantuan": "Permintaan Diterima",
+  "kode_permintaan": "FS-2612-0042", "status_bantuan": "Menunggu Verifikasi",
   "skor_prioritas": 77.0, "tingkat_prioritas": "Darurat",
   "ketinggian_air": 85.0, "sensor": "Cikapundung Viaduct (simulasi)",
   "rincian_skor": { "C1": 9, "C2": 25, "C3": 20, "C4": 20, "C5": 3 } } }
 ```
 
-409 jika warga masih punya permintaan yang belum Selesai (data berisi kode permintaan aktifnya).
+Status awal setiap permintaan adalah **Menunggu Verifikasi** sampai admin memverifikasi atau menolaknya (lihat Endpoint verifikasi admin).
+
+409 jika warga masih punya permintaan aktif, yaitu yang belum Selesai atau Ditolak, termasuk yang masih Menunggu Verifikasi (data berisi kode permintaan aktifnya).
 
 ### GET /permintaan/saya — daftar permintaan sendiri (Warga)
 
@@ -84,13 +86,73 @@ Semua kolom permintaan + `riwayat` (status, waktu, catatan) + `relawan` (name, p
 { "success": true, "data": {
   "kode_permintaan": "FS-2612-0042", "status_bantuan": "Dalam Perjalanan",
   "tingkat_prioritas": "Darurat",
-  "riwayat": [ { "status": "Permintaan Diterima", "waktu": "2026-12-10T07:30:00+07:00" },
+  "riwayat": [ { "status": "Menunggu Verifikasi", "waktu": "2026-12-10T07:29:00+07:00" },
+               { "status": "Permintaan Diterima", "waktu": "2026-12-10T07:30:00+07:00" },
                { "status": "Relawan Ditemukan", "waktu": "2026-12-10T07:34:00+07:00" },
                { "status": "Dalam Perjalanan", "waktu": "2026-12-10T07:36:00+07:00" } ],
   "relawan": { "nama_depan": "Arkan", "perkiraan_tiba_menit": 12 } } }
 ```
 
 Tidak memuat nama warga, nomor HP, alamat, atau koordinat. Dibatasi 30 request per menit per IP agar kode tidak ditebak.
+
+## Endpoint verifikasi admin
+
+Permintaan baru berstatus **Menunggu Verifikasi**. Admin memeriksanya, lalu memverifikasi (menjadi Permintaan Diterima) atau menolaknya (menjadi Ditolak). Ditolak dan Selesai adalah status tertutup: permintaannya tidak lagi dihitung aktif, sehingga warga boleh mengirim permintaan baru. Setiap perubahan ditulis ke `riwayat_status` dengan id admin sebagai pengubah.
+
+Semua endpoint di bagian ini memerlukan peran admin dan token pengguna. Selain admin mendapat 403, tanpa token 401.
+
+### GET /permintaan/antrean — daftar menunggu verifikasi (Admin)
+
+Hanya permintaan berstatus Menunggu Verifikasi, urut skor tertinggi, lalu yang paling lama menunggu. Memakai paginasi `?page=1` dengan 20 data per halaman.
+
+```json
+{ "success": true, "message": "Antrean verifikasi", "data": [
+  { "id_bantuan": 4, "kode_permintaan": "FS-2612-0042", "status_bantuan": "Menunggu Verifikasi",
+    "skor_prioritas": 77.0, "tingkat_prioritas": "Darurat", "jumlah_orang": 5,
+    "kategori_bantuan": ["evakuasi", "makanan"], "kondisi_rentan": ["lansia", "anak"],
+    "deskripsi": "Air masuk rumah setinggi pinggang",
+    "latitude": -6.9567, "longitude": 107.6935, "kecamatan": "Gedebage", "kelurahan": "Rancabolang",
+    "ketinggian_air": 85.0, "dibuat_pada": "2026-12-10T07:29:00+07:00",
+    "warga": { "name": "Nayla Putri", "phone": "+628129000001" } } ],
+  "meta": { "page": 1, "per_page": 20, "total": 1, "last_page": 1 } }
+```
+
+Data kontak warga (`warga`) hanya terlihat oleh admin. Antrean kosong menghasilkan `data: []`.
+
+### POST /permintaan/{id}/verifikasi — terima permintaan (Admin)
+
+`{id}` adalah `id_bantuan` dari antrean. Tanpa body.
+
+```json
+{ "success": true, "message": "Permintaan diverifikasi",
+  "data": { "kode_permintaan": "FS-2612-0042", "status_bantuan": "Permintaan Diterima" } }
+```
+
+### POST /permintaan/{id}/tolak — tolak permintaan (Admin)
+
+| Field | Tipe | Wajib | Aturan |
+| --- | --- | --- | --- |
+| alasan | string | Ya | 5–255 karakter; disimpan di `riwayat_status.catatan` |
+
+```json
+{ "alasan": "Lokasi tidak sesuai dengan keterangan" }
+```
+
+```json
+{ "success": true, "message": "Permintaan ditolak",
+  "data": { "kode_permintaan": "FS-2612-0042", "status_bantuan": "Ditolak" } }
+```
+
+**Kode respons verifikasi dan tolak**
+
+| Kode | Kapan |
+| --- | --- |
+| 200 | Status berubah |
+| 401 | Token tidak ada atau salah |
+| 403 | Bukan admin |
+| 404 | `{id}` tidak ada |
+| 409 | Status permintaan bukan Menunggu Verifikasi, misalnya sudah diverifikasi atau ditolak (data berisi `kode_permintaan` dan `status_bantuan` saat ini) |
+| 422 | `alasan` kosong, kurang dari 5 atau lebih dari 255 karakter (hanya tolak) |
 
 ## Endpoint relawan
 
