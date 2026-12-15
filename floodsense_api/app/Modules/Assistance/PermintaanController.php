@@ -38,6 +38,43 @@ class PermintaanController
         ], 201);
     }
 
+    // GET /permintaan/saya (warga): permintaan terbaru milik sendiri, atau data null.
+    public function saya(Request $request, PermintaanService $service): JsonResponse
+    {
+        $p = $service->terbaruMilik($request->user());
+
+        if ($p === null) {
+            return response()->json(['success' => true, 'message' => 'Belum ada permintaan', 'data' => null]);
+        }
+
+        $tugas = $service->penugasanDiterima($p);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Permintaan terbaru',
+            'data' => [
+                'kode_permintaan' => $p->kode_permintaan,
+                'status_bantuan' => $p->status_bantuan,
+                'tingkat_prioritas' => $p->tingkat_prioritas,
+                'skor_prioritas' => $p->skor_prioritas,
+                'jumlah_orang' => $p->jumlah_orang,
+                'kategori_bantuan' => explode(',', $p->kategori_bantuan),
+                'kondisi_rentan' => $p->kondisi_rentan ? explode(',', $p->kondisi_rentan) : [],
+                'kecamatan' => $p->kecamatan,
+                'kelurahan' => $p->kelurahan,
+                'ketinggian_air' => $p->ketinggian_air,
+                'dibuat_pada' => $p->dibuat_pada->toIso8601String(),
+                'riwayat' => $p->riwayat->map(fn (RiwayatStatus $r) => [
+                    'status' => $r->status,
+                    'catatan' => $r->catatan,
+                    'waktu' => $r->dibuat_pada->toIso8601String(),
+                ])->all(),
+                // Hanya nama dan jarak; tidak ada nomor HP atau email relawan.
+                'relawan' => $tugas ? ['nama' => $tugas->relawan->name, 'jarak_km' => $tugas->jarak_km] : null,
+            ],
+        ]);
+    }
+
     // GET /permintaan/antrean (admin)
     public function antrean(PermintaanService $service): JsonResponse
     {

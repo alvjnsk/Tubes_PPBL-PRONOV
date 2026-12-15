@@ -84,6 +84,26 @@ class PermintaanService
         return ['permintaan' => $permintaan, 'sensor' => $bacaan['sensor'] ?? null, 'rincian' => $hasil['rincian']];
     }
 
+    /** Permintaan terbaru milik warga beserta riwayat statusnya (urut waktu), atau null. */
+    public function terbaruMilik(User $warga): ?PermintaanBantuan
+    {
+        return PermintaanBantuan::where('id_user', $warga->getKey())
+            ->orderByDesc('dibuat_pada')
+            ->orderByDesc('id_bantuan')
+            ->with(['riwayat' => fn ($q) => $q->orderBy('dibuat_pada')->orderBy('id_riwayat')])
+            ->first();
+    }
+
+    /** Penugasan relawan yang sudah menerima (Diterima, atau Selesai setelah permintaan tuntas). */
+    public function penugasanDiterima(PermintaanBantuan $permintaan): ?PenugasanRelawan
+    {
+        return $permintaan->penugasan()
+            ->with('relawan:id,name')
+            ->whereIn('status_penugasan', [PenugasanRelawan::DITERIMA, PenugasanRelawan::SELESAI])
+            ->latest('id_penugasan')
+            ->first();
+    }
+
     /** Permintaan yang menunggu verifikasi: skor tertinggi dulu, lalu yang paling lama menunggu. */
     public function antrean(int $perHalaman = 20): LengthAwarePaginator
     {
