@@ -69,13 +69,21 @@ class MatchingService
         return collect();
     }
 
-    /** Satu penugasan (Menunggu Respons) untuk kandidat terbaik, atau null jika tidak ada. */
+    /** Satu penugasan (Menunggu Respons) untuk kandidat terbaik; null jika tidak ada kandidat atau masih ada penugasan aktif. */
     public function tawarkan(PermintaanBantuan $permintaan): ?PenugasanRelawan
     {
         // Satu per satu: mencegah satu relawan atau satu permintaan ditawari dua kali bersamaan.
         return Cache::lock('tawarkan-relawan', 10)
             ->betweenBlockedAttemptsSleepFor(20)
             ->block(10, function () use ($permintaan) {
+                // Dicek di dalam kunci: verifikasi, tolak, dan scheduler bisa memanggil bersamaan.
+                $aktif = PenugasanRelawan::where('id_bantuan', $permintaan->getKey())
+                    ->whereIn('status_penugasan', [PenugasanRelawan::MENUNGGU, PenugasanRelawan::DITERIMA])
+                    ->exists();
+                if ($aktif) {
+                    return null;
+                }
+
                 $terbaik = $this->cari($permintaan)->first();
                 if ($terbaik === null) {
                     return null;

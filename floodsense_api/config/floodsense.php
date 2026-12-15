@@ -11,6 +11,8 @@ return [
  // Radius pencarian relawan: dicoba dulu radius biasa, lalu diperluas satu kali ke radius maksimum.
  'matching_radius_km'=>(float) env('FS_MATCHING_RADIUS_KM', 5),
  'matching_radius_maks_km'=>(float) env('FS_MATCHING_RADIUS_MAKS_KM', 10),
+ // Batas waktu relawan merespons tawaran sebelum menjadi Kedaluwarsa.
+ 'tawaran_batas_menit'=>(int) env('FS_TAWARAN_BATAS_MENIT', 5),
  // Batas koordinat Kota Bandung (perkiraan, berbentuk kotak).
  'batas_kota'=>['lat'=>[-7.05, -6.82], 'lng'=>[107.50, 107.76]],
 ];
