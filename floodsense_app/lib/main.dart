@@ -21,7 +21,7 @@ class _SessionGateState extends State<SessionGate> {
   try{await api.logout();if(mounted)setState(()=>user=null);}catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Gagal keluar: $e')));}finally{if(mounted)setState(()=>loggingOut=false);}
  }
  @override Widget build(BuildContext context){final u=user;if(u==null)return AuthPage(api:api,onAuthenticated:(v)=>setState(()=>user=v));
-  final Widget home=switch(u['role']){'warga'=>CitizenHome(user:u,onLogout:logout),'admin'=>AdminHome(user:u,onLogout:logout),'relawan'=>VolunteerHome(user:u,onLogout:logout),_=>Scaffold(body:Center(child:TextButton(onPressed:logout,child:const Text('Role tidak dikenal. Keluar.'))))};
+  final Widget home=switch(u['role']){'warga'=>CitizenHome(user:u,onLogout:logout,api:api),'admin'=>AdminHome(user:u,onLogout:logout),'relawan'=>VolunteerHome(user:u,onLogout:logout),_=>Scaffold(body:Center(child:TextButton(onPressed:logout,child:const Text('Role tidak dikenal. Keluar.'))))};
   return Stack(children:[home,if(loggingOut)const Positioned.fill(child:ColoredBox(color:Color(0x44000000),child:Center(child:CircularProgressIndicator())))]);
  }
 }
