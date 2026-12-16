@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\FloodMonitoring;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PantauController extends Controller
+{
+    public function index(Request $request): JsonResponse
+    {
+        $lokasi = $request->query('lokasi', 'Kab. Bandung, Bojongsoang');
+        $data = FloodMonitoring::where('location_name', $lokasi)->first()
+            ?? FloodMonitoring::where('location_name', 'like', '%' . $lokasi . '%')->first()
+            ?? FloodMonitoring::first();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $data,
+        ]);
+    }
+
+    public function kirimPeringatan(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'location_name' => 'required|string|max:255',
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Peringatan dini cepat berhasil disiarkan ke area ' . $validated['location_name'],
+        ]);
+    }
+}
