@@ -2,6 +2,7 @@
 use App\Modules\Assistance\KetersediaanController;
 use App\Modules\Assistance\PenugasanController;
 use App\Modules\Assistance\PermintaanController;
+use App\Modules\Assistance\ProfilRelawanController;
 use App\Modules\Core\AuthController;
 use Illuminate\Support\Facades\Route;
 Route::get('/health',fn()=>['status'=>'ok','app'=>'FloodSense','version'=>'0.2-auth']);
@@ -31,6 +32,8 @@ Route::middleware(['auth:sanctum','role:warga'])->group(function(){
 Route::middleware(['auth:sanctum','role:relawan'])->group(function(){
  Route::get('/relawan/ketersediaan',[KetersediaanController::class,'show']);
  Route::put('/relawan/ketersediaan',[KetersediaanController::class,'update']);
+ Route::get('/relawan/profil',[ProfilRelawanController::class,'show']);
+ Route::put('/relawan/profil',[ProfilRelawanController::class,'update']);
  Route::get('/penugasan',[PenugasanController::class,'index']);
  Route::post('/penugasan/{id}/terima',[PenugasanController::class,'terima'])->whereNumber('id');
  Route::post('/penugasan/{id}/tolak',[PenugasanController::class,'tolak'])->whereNumber('id');
