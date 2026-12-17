@@ -21,7 +21,7 @@ class TileTiruan extends TileProvider {
 class FakeApi extends Api {
   final Object Function(String path) handler;
   FakeApi(this.handler);
-  @override Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body}) async => handler(path) as Map<String, dynamic>;
+  @override Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body, String? method}) async => handler(path) as Map<String, dynamic>;
 }
 
 Future<void> tampil(WidgetTester t, Widget w) async {

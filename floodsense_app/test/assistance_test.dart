@@ -11,7 +11,7 @@ class FakeApi extends Api {
   final List<Map<String, dynamic>?> bodies = [];
   Object Function(String path, Map<String, dynamic>? body)? handler;
   @override
-  Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body}) async {
+  Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body, String? method}) async {
     panggilan.add('${body == null ? 'GET' : 'POST'} $path');
     bodies.add(body);
     final r = handler!(path, body);

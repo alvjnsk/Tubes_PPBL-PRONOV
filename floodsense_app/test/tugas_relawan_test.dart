@@ -16,7 +16,7 @@ class FakeApi extends Api {
     if (r is ApiException) throw r;
     return r as Map<String, dynamic>;
   }
-  @override Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body}) => _jalan(body == null ? 'GET' : 'POST', path, body);
+  @override Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body, String? method}) => _jalan(body == null ? 'GET' : 'POST', path, body);
   @override Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) => _jalan('PUT', path, body);
 }
 

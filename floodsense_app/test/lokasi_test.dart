@@ -9,7 +9,7 @@ import 'package:floodsense_app/modules/assistance/tugas_relawan_page.dart';
 
 class FakeApi extends Api {
   @override
-  Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body}) async =>
+  Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body, String? method}) async =>
       path == '/relawan/ketersediaan' ? {'success': true, 'data': {'status_ketersediaan': 'Tersedia', 'latitude_terkini': null, 'longitude_terkini': null}} : {'success': true, 'data': []};
 }
 
