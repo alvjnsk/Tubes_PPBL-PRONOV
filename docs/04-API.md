@@ -1,12 +1,14 @@
 # Spesifikasi API — Modul Permintaan Bantuan & Relawan
 
-Dec 10, 2026 · @L
+Dec 10, 2026 · @L · diperbarui 17 Desember 2026 sesuai kode
 
-Kontrak REST API antara aplikasi Flutter dan backend Laravel. Setiap endpoint di sini harus bisa dites lewat Postman sebelum layar Flutter-nya dikerjakan.
+Kontrak REST API antara aplikasi Flutter dan backend Laravel. Bagian di atas "Rencana (belum dibuat)" menggambarkan perilaku kode di `floodsense_api` saat ini.
 
 ## Aturan umum
 
-Semua endpoint memakai prefix `/api`, JSON, dan header `Authorization: Bearer <token>` dari login, kecuali lacak publik dan sensor. Login dan registrasi dibuat teman satu tim; modul ini hanya memakai tokennya.
+Semua endpoint memakai prefix `/api`, JSON, dan header `Authorization: Bearer <token>` dari login. Login dan registrasi dibuat teman satu tim; modul ini hanya memakai tokennya (berlaku 12 jam).
+
+Waktu dikirim dalam ISO 8601 zona +07:00. Angka desimal dikirim sebagai number (nilai bulat tampil tanpa `.0`). Hanya antrean verifikasi yang memakai paginasi.
 
 **Format respons sukses**
 
@@ -20,128 +22,335 @@ Semua endpoint memakai prefix `/api`, JSON, dan header `Authorization: Bearer <t
 { "success": false, "message": "Data tidak valid", "errors": { "jumlah_orang": ["Jumlah orang minimal 1."] } }
 ```
 
-| Kode | Arti | Contoh |
+`errors` hanya ada pada 422 validasi. Sebagian 409 dan 422 membawa `data`.
+
+| Kode | Arti |
+| --- | --- |
+| 200 | Berhasil |
+| 201 | Permintaan baru dibuat |
+| 401 | Token tidak ada, salah, atau kedaluwarsa |
+| 403 | Peran tidak boleh, atau penugasan milik relawan lain |
+| 404 | Data tidak ada |
+| 409 | Konflik aturan (permintaan masih aktif, status penugasan tidak sesuai, relawan sedang Bertugas) |
+| 422 | Validasi gagal, atau admin memproses permintaan yang bukan Menunggu Verifikasi |
+
+**401** (semua endpoint modul ini):
+
+```json
+{ "success": false, "message": "Sesi berakhir. Silakan masuk lagi." }
+```
+
+**403** peran salah (semua endpoint modul ini):
+
+```json
+{ "success": false, "message": "Akses tidak diizinkan." }
+```
+
+401 dan 403 peran berlaku untuk setiap endpoint di bawah, jadi tidak diulang. `{id}` harus angka; selain angka menghasilkan 404 bawaan Laravel.
+
+## Daftar endpoint
+
+| Metode dan rute | Peran | Fungsi |
 | --- | --- | --- |
-| 200 | Berhasil | Ambil data, ubah status |
-| 201 | Data baru dibuat | Kirim permintaan, data sensor |
-| 401 | Token tidak ada atau salah | Belum login |
-| 403 | Peran tidak boleh | Warga membuka endpoint admin |
-| 404 | Data tidak ada | Kode permintaan salah |
-| 409 | Konflik aturan | Warga masih punya permintaan aktif, penugasan sudah kedaluwarsa |
-| 422 | Validasi gagal atau status tidak boleh berubah | Jumlah orang 0, lompat status |
-| 500 | Error server | Bug |
+| POST /permintaan | Warga | Kirim permintaan |
+| GET /permintaan/saya | Warga | Permintaan terbaru milik sendiri |
+| GET /permintaan/antrean | Admin | Antrean verifikasi |
+| POST /permintaan/{id}/verifikasi | Admin | Verifikasi permintaan |
+| POST /permintaan/{id}/tolak | Admin | Tolak permintaan |
+| GET /penugasan | Relawan | Tawaran dan tugas aktif |
+| POST /penugasan/{id}/terima | Relawan | Terima tawaran |
+| POST /penugasan/{id}/tolak | Relawan | Tolak tawaran |
+| POST /penugasan/{id}/berangkat | Relawan | Mulai perjalanan |
+| POST /penugasan/{id}/selesai | Relawan | Selesaikan tugas |
+| GET /relawan/ketersediaan | Relawan | Status dan lokasi |
+| PUT /relawan/ketersediaan | Relawan | Ubah status dan lokasi |
+| GET /relawan/profil | Relawan | Ambil profil |
+| PUT /relawan/profil | Relawan | Simpan keahlian dan kecamatan |
 
-Waktu dikirim dalam ISO 8601 zona +07:00, angka desimal sebagai number, dan daftar memakai paginasi `?page=1` dengan 20 data per halaman.
+## Permintaan bantuan
 
-## Endpoint warga dan lacak publik
+Status permintaan: `Menunggu Verifikasi` → `Permintaan Diterima` → `Relawan Ditemukan` → `Dalam Perjalanan` → `Selesai`. Dari `Menunggu Verifikasi`, admin juga bisa menjadikannya `Ditolak`.
 
-### POST /permintaan — kirim permintaan (Warga)
+### POST /permintaan (Warga)
 
 | Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
-| jumlah\_orang | integer | Ya | ≥ 1 |
-| kategori\_bantuan | array string | Ya | ≥ 1, dari: evakuasi, makanan, air\_bersih, obat, penyelamatan |
-| kondisi\_rentan | array string | Tidak | dari: lansia, anak, ibu\_hamil, disabilitas, sakit |
-| latitude, longitude | number | Ya | Di dalam batas Kota Bandung: lintang -7.05 s.d. -6.82, bujur 107.50 s.d. 107.76 |
-| kecamatan | string | Ya | Teks bebas, ≤ 50 karakter |
-| kelurahan | string | Tidak | Teks bebas, ≤ 50 karakter |
+| jumlah\_orang | integer | Ya | 1 s.d. 1000 |
+| kategori\_bantuan | array string | Ya | ≥ 1, tidak berulang, dari: evakuasi, makanan, air\_bersih, obat, penyelamatan |
+| kondisi\_rentan | array string | Tidak | tidak berulang, dari: lansia, anak, ibu\_hamil, disabilitas, sakit |
+| latitude, longitude | number | Ya | Lintang -7.05 s.d. -6.82, bujur 107.50 s.d. 107.76 |
+| kecamatan | string | Ya | ≤ 50 karakter |
+| kelurahan | string | Tidak | ≤ 50 karakter |
 | deskripsi | string | Tidak | ≤ 500 karakter |
 
 ```json
-{
-  "jumlah_orang": 5,
-  "kategori_bantuan": ["evakuasi", "makanan"],
-  "kondisi_rentan": ["lansia", "anak"],
-  "latitude": -6.95670000, "longitude": 107.69350000,
-  "kecamatan": "Gedebage", "kelurahan": "Rancabolang",
-  "deskripsi": "Air masuk rumah setinggi pinggang"
-}
+{ "jumlah_orang": 5, "kategori_bantuan": ["evakuasi", "makanan"], "kondisi_rentan": ["lansia", "anak"],
+  "latitude": -6.9567, "longitude": 107.6935, "kecamatan": "Gedebage", "kelurahan": "Rancabolang",
+  "deskripsi": "Air masuk rumah setinggi pinggang" }
 ```
 
 Respons 201:
 
 ```json
 { "success": true, "message": "Permintaan terkirim", "data": {
-  "kode_permintaan": "FS-2612-0042", "status_bantuan": "Permintaan Diterima",
-  "skor_prioritas": 77.0, "tingkat_prioritas": "Darurat",
-  "ketinggian_air": 85.0, "sensor": "Cikapundung Viaduct (simulasi)",
+  "kode_permintaan": "FS-2612-0042", "status_bantuan": "Menunggu Verifikasi",
+  "skor_prioritas": 77, "tingkat_prioritas": "Darurat",
+  "ketinggian_air": 85, "sensor": "Cikapundung Viaduct (simulasi)",
   "rincian_skor": { "C1": 9, "C2": 25, "C3": 20, "C4": 20, "C5": 3 } } }
 ```
 
-409 jika warga masih punya permintaan yang belum Selesai (data berisi kode permintaan aktifnya).
+`sensor` dan `ketinggian_air` bernilai `null` jika tidak ada sensor aktif dalam radius 3 km dengan pembacaan 15 menit terakhir. `tingkat_prioritas`: `Darurat` (skor ≥ 70 atau ada kategori penyelamatan), `Tinggi` (skor ≥ 45), selain itu `Sedang`.
 
-### GET /permintaan/saya — daftar permintaan sendiri (Warga)
+Error:
 
-Mengembalikan daftar `{kode_permintaan, status_bantuan, tingkat_prioritas, dibuat_pada}` terbaru di atas.
-
-### GET /permintaan/{kode} — detail milik sendiri (Warga)
-
-Semua kolom permintaan + `riwayat` (status, waktu, catatan) + `relawan` (name, phone, perkiraan\_tiba\_menit) bila sudah ada yang menerima. 404 jika kode bukan milik warga tersebut.
-
-### GET /lacak/{kode} — lacak publik (tanpa login)
+- **409** warga masih punya permintaan yang belum `Selesai` atau `Ditolak`:
 
 ```json
-{ "success": true, "data": {
-  "kode_permintaan": "FS-2612-0042", "status_bantuan": "Dalam Perjalanan",
-  "tingkat_prioritas": "Darurat",
-  "riwayat": [ { "status": "Permintaan Diterima", "waktu": "2026-12-10T07:30:00+07:00" },
-               { "status": "Relawan Ditemukan", "waktu": "2026-12-10T07:34:00+07:00" },
-               { "status": "Dalam Perjalanan", "waktu": "2026-12-10T07:36:00+07:00" } ],
-  "relawan": { "nama_depan": "Arkan", "perkiraan_tiba_menit": 12 } } }
+{ "success": false, "message": "Kamu masih punya permintaan aktif.", "data": { "kode_permintaan": "FS-2612-0042" } }
 ```
 
-Tidak memuat nama warga, nomor HP, alamat, atau koordinat. Dibatasi 30 request per menit per IP agar kode tidak ditebak.
+- **422** validasi (format umum di atas).
 
-## Endpoint relawan
+### GET /permintaan/saya (Warga)
 
-Semua endpoint di bagian ini memerlukan peran relawan.
+Mengembalikan **satu objek**, yaitu permintaan terbaru milik warga, bukan daftar.
 
-| Metode dan rute | Fungsi | Body | Respons penting |
+```json
+{ "success": true, "message": "Permintaan terbaru", "data": {
+  "kode_permintaan": "FS-2612-0042", "status_bantuan": "Relawan Ditemukan",
+  "tingkat_prioritas": "Darurat", "skor_prioritas": 77, "jumlah_orang": 5,
+  "kategori_bantuan": ["evakuasi", "makanan"], "kondisi_rentan": ["lansia", "anak"],
+  "kecamatan": "Gedebage", "kelurahan": "Rancabolang", "ketinggian_air": 85,
+  "dibuat_pada": "2026-12-10T07:30:00+07:00",
+  "riwayat": [
+    { "status": "Menunggu Verifikasi", "catatan": null, "waktu": "2026-12-10T07:30:00+07:00" },
+    { "status": "Permintaan Diterima", "catatan": null, "waktu": "2026-12-10T07:32:00+07:00" },
+    { "status": "Relawan Ditemukan", "catatan": null, "waktu": "2026-12-10T07:34:00+07:00" } ],
+  "relawan": { "nama": "Arkan Pratama", "jarak_km": 2 } } }
+```
+
+`relawan` bernilai `null` sampai ada relawan yang menerima. Nomor HP dan email relawan tidak dikirim. Alasan penolakan admin, jika diisi, muncul di `riwayat[].catatan`.
+
+Jika warga belum pernah membuat permintaan (tetap 200):
+
+```json
+{ "success": true, "message": "Belum ada permintaan", "data": null }
+```
+
+### GET /permintaan/antrean (Admin)
+
+Permintaan berstatus `Menunggu Verifikasi`, 20 per halaman (`?page=1`). Urutan: skor tertinggi, lalu yang paling lama menunggu.
+
+```json
+{ "success": true, "message": "Antrean verifikasi",
+  "data": [ {
+    "id_bantuan": 4, "kode_permintaan": "FS-2612-0042", "status_bantuan": "Menunggu Verifikasi",
+    "skor_prioritas": 77, "tingkat_prioritas": "Darurat", "jumlah_orang": 5,
+    "kategori_bantuan": ["evakuasi", "makanan"], "kondisi_rentan": ["lansia", "anak"],
+    "deskripsi": "Air masuk rumah setinggi pinggang", "latitude": -6.9567, "longitude": 107.6935,
+    "kecamatan": "Gedebage", "kelurahan": "Rancabolang", "ketinggian_air": 85,
+    "dibuat_pada": "2026-12-10T07:30:00+07:00",
+    "warga": { "name": "Warga Uji", "phone": "+6281200000000" } } ],
+  "meta": { "page": 1, "per_page": 20, "total": 1, "last_page": 1 } }
+```
+
+### POST /permintaan/{id}/verifikasi (Admin)
+
+Tanpa body. `{id}` adalah `id_bantuan`. Status menjadi `Permintaan Diterima`, lalu sistem langsung mencari relawan. Jika pencarian gagal, verifikasi tetap berhasil.
+
+```json
+{ "success": true, "message": "Permintaan diverifikasi",
+  "data": { "kode_permintaan": "FS-2612-0042", "status_bantuan": "Permintaan Diterima" } }
+```
+
+Error:
+
+- **404** `{ "success": false, "message": "Permintaan tidak ditemukan." }`
+- **422** status bukan `Menunggu Verifikasi`:
+
+```json
+{ "success": false, "message": "Permintaan FS-2612-0042 berstatus Permintaan Diterima, bukan Menunggu Verifikasi.",
+  "data": { "kode_permintaan": "FS-2612-0042", "status_bantuan": "Permintaan Diterima" } }
+```
+
+### POST /permintaan/{id}/tolak (Admin)
+
+| Field | Tipe | Wajib | Aturan |
 | --- | --- | --- | --- |
-| GET /relawan/profil | Ambil profil | – | keahlian, perlengkapan, kecamatan, status\_ketersediaan, `lengkap` (boolean) |
-| PUT /relawan/profil | Lengkapi profil | keahlian\[\] (≥ 1), perlengkapan, kecamatan | Profil tersimpan |
-| PATCH /relawan/ketersediaan | Nyalakan/matikan Tersedia | tersedia (boolean), latitude, longitude | status\_ketersediaan baru; 409 jika sedang Bertugas dan ingin mematikan |
-| GET /penugasan | Tugas baru + tugas aktif | – | `baru`: penugasan Menunggu Respons; `aktif`: penugasan Diterima |
-| GET /penugasan/{id} | Detail penugasan | – | Permintaan (skor, level, kebutuhan, jumlah orang, kondisi, air, jarak, sisa waktu respons); nomor HP warga hanya jika sudah Diterima |
-| POST /penugasan/{id}/terima | Ambil tugas | – | Penugasan Diterima, permintaan Relawan Ditemukan, relawan Bertugas; 409 jika sudah kedaluwarsa |
-| POST /penugasan/{id}/tolak | Tolak tugas | alasan (opsional) | Penugasan Ditolak, sistem langsung mencari relawan berikutnya |
-| POST /penugasan/{id}/status | Majukan status | status: Dalam Perjalanan atau Selesai, catatan (opsional) | Status baru + riwayat; 422 jika melompat; saat Selesai relawan kembali Tersedia |
+| alasan | string | Tidak | boleh kosong atau `null`, ≤ 500 karakter |
 
-Contoh respons `GET /penugasan/{id}` sebelum diterima:
+Aturan ini ditulis langsung di `PermintaanController::tolak` (tidak memakai FormRequest).
 
 ```json
-{ "success": true, "data": {
-  "id_penugasan": 31, "status_penugasan": "Menunggu Respons", "sisa_detik": 212,
-  "jarak_km": 1.8, "perkiraan_tempuh_menit": 6, "skor_kecocokan": 82.0,
-  "permintaan": { "kode_permintaan": "FS-2612-0042", "tingkat_prioritas": "Darurat",
-    "skor_prioritas": 77.0, "kategori_bantuan": ["evakuasi", "makanan"],
-    "jumlah_orang": 5, "kondisi_rentan": ["lansia", "anak"], "ketinggian_air": 85.0,
-    "kecamatan": "Gedebage", "latitude": -6.9567, "longitude": 107.6935 } } }
+{ "success": true, "message": "Permintaan ditolak",
+  "data": { "kode_permintaan": "FS-2612-0042", "status_bantuan": "Ditolak" } }
 ```
 
-Perkiraan tempuh dihitung kasar dari jarak dengan kecepatan 20 km/jam *(usulan)*; rute sebenarnya dibuka di Google Maps dari tombol di aplikasi.
+Error: **404** dan **422** status seperti verifikasi, serta **422** validasi:
 
-## Endpoint admin, peta, dan notifikasi
+```json
+{ "success": false, "message": "Data tidak valid", "errors": { "alasan": ["Alasan maksimal 500 karakter."] } }
+```
 
-| Metode dan rute | Peran | Fungsi | Parameter / body | Respons penting |
-| --- | --- | --- | --- | --- |
-| GET /peta/permintaan | Relawan, Admin | Penanda peta | ?tingkat=Darurat | permintaan aktif (kode, lat, lng, level, kebutuhan utama, status) + sensor (nama, lat, lng, ketinggian\_air terbaru) |
-| GET /notifikasi | Semua | Daftar notifikasi | ?belum\_dibaca=1 | daftar + `jumlah_belum_dibaca` |
-| POST /notifikasi/{id}/baca | Semua | Tandai dibaca | – | sudah\_dibaca true |
-| GET /admin/dashboard | Admin | Ringkasan | ?tanggal=2026-12-10 | jumlah per status hari ini, jumlah aktif per level, `tanpa_relawan` (daftar kode yang > 10 menit belum dapat relawan) |
-| GET /admin/permintaan | Admin | Daftar permintaan | ?status=&tingkat=&cari=&page= | urut skor tertinggi |
-| GET /admin/permintaan/{id} | Admin | Detail | – | semua kolom + rincian skor + daftar penugasan (relawan, jarak, skor\_kecocokan, status\_penugasan) + data kontak warga |
-| GET /admin/relawan | Admin | Daftar relawan | ?status=&kecamatan= | profil + jumlah tugas selesai |
-| POST /admin/relawan | Admin | Tambah relawan | name, email, phone, password, keahlian\[\], kecamatan | akun + profil dibuat |
-| PATCH /admin/relawan/{id} | Admin | Ubah / nonaktifkan | keahlian\[\], kecamatan, status\_ketersediaan | profil baru |
-| POST /admin/sensor/{id}/manual | Admin | Input air manual (demo) | ketinggian\_air | baris riwayat\_sensor baru |
-| GET /admin/rekap | Admin | Unduh CSV | ?dari=&sampai= | file CSV (kode, waktu, kecamatan, level, status, relawan, waktu selesai) |
+## Penugasan relawan
 
-Batas "> 10 menit belum dapat relawan" untuk peringatan dashboard adalah usulan dan diambil dari `config/floodsense.php`.
+Status penugasan: `Menunggu Respons`, `Diterima`, `Ditolak`, `Kedaluwarsa`, `Selesai`.
 
-## Endpoint sensor
+### GET /penugasan (Relawan)
 
-### POST /sensor/readings
+Satu daftar berisi penugasan milik sendiri berstatus `Menunggu Respons` (di atas) dan `Diterima`. Daftar kosong: `"data": []`.
+
+```json
+{ "success": true, "message": "Daftar penugasan", "data": [ {
+  "id_penugasan": 31, "status_penugasan": "Menunggu Respons",
+  "jarak_km": 1.8, "skor_kecocokan": 82, "waktu_ditugaskan": "2026-12-10T07:32:00+07:00",
+  "permintaan": {
+    "kode_permintaan": "FS-2612-0042", "status_bantuan": "Permintaan Diterima",
+    "tingkat_prioritas": "Darurat", "skor_prioritas": 77,
+    "kategori_bantuan": ["evakuasi", "makanan"], "jumlah_orang": 5,
+    "kondisi_rentan": ["lansia", "anak"], "ketinggian_air": 85,
+    "kecamatan": "Gedebage", "kelurahan": "Rancabolang",
+    "latitude": -6.9567, "longitude": 107.6935 } } ] }
+```
+
+Nama dan nomor HP warga tidak dikirim.
+
+### Aksi penugasan (Relawan)
+
+Keempatnya `POST` tanpa body.
+
+| Rute | Syarat | Akibat | `message` sukses |
+| --- | --- | --- | --- |
+| /penugasan/{id}/terima | penugasan `Menunggu Respons`, permintaan `Permintaan Diterima` | penugasan `Diterima`, permintaan `Relawan Ditemukan`, relawan `Bertugas` | Penugasan diterima |
+| /penugasan/{id}/tolak | penugasan `Menunggu Respons` | penugasan `Ditolak`, status permintaan tetap, relawan berikutnya langsung dicari | Penugasan ditolak |
+| /penugasan/{id}/berangkat | penugasan `Diterima`, permintaan `Relawan Ditemukan` | permintaan `Dalam Perjalanan` | Status: dalam perjalanan |
+| /penugasan/{id}/selesai | penugasan `Diterima`, permintaan `Dalam Perjalanan` | penugasan `Selesai`, permintaan `Selesai`, relawan `Tersedia` | Penugasan selesai |
+
+Respons 200 (contoh terima):
+
+```json
+{ "success": true, "message": "Penugasan diterima", "data": {
+  "id_penugasan": 31, "status_penugasan": "Diterima",
+  "kode_permintaan": "FS-2612-0042", "status_bantuan": "Relawan Ditemukan" } }
+```
+
+Error:
+
+- **403** `{ "success": false, "message": "Penugasan ini bukan milik kamu." }`
+- **404** `{ "success": false, "message": "Penugasan tidak ditemukan." }`
+- **409** status tidak memenuhi syarat:
+
+```json
+{ "success": false,
+  "message": "Aksi ini hanya bisa untuk penugasan Menunggu Respons dengan permintaan Permintaan Diterima. Sekarang penugasan Kedaluwarsa, permintaan Permintaan Diterima.",
+  "data": { "status_penugasan": "Kedaluwarsa", "status_bantuan": "Permintaan Diterima" } }
+```
+
+Tawaran baru berubah menjadi `Kedaluwarsa` saat scheduler berjalan. Selama scheduler belum memprosesnya, tawaran yang sudah lewat batas waktu masih bisa diterima.
+
+## Ketersediaan relawan
+
+### GET /relawan/ketersediaan (Relawan)
+
+```json
+{ "success": true, "message": "Ketersediaan relawan", "data": {
+  "status_ketersediaan": "Tersedia", "latitude_terkini": -6.9387, "longitude_terkini": 107.6935 } }
+```
+
+Relawan tanpa profil mendapat `Tidak Tersedia` dengan lokasi `null`.
+
+### PUT /relawan/ketersediaan (Relawan)
+
+| Field | Tipe | Wajib | Aturan |
+| --- | --- | --- | --- |
+| status\_ketersediaan | string | Ya | `Tersedia` atau `Tidak Tersedia` (`Bertugas` hanya diatur sistem) |
+| latitude\_terkini | number | Jika Tersedia | -7.05 s.d. -6.82 |
+| longitude\_terkini | number | Jika Tersedia | 107.50 s.d. 107.76 |
+
+Lokasi hanya disimpan jika lintang dan bujur dikirim keduanya. Profil dibuat otomatis jika belum ada.
+
+```json
+{ "status_ketersediaan": "Tersedia", "latitude_terkini": -6.9387, "longitude_terkini": 107.6935 }
+```
+
+Respons 200 sama seperti GET, dengan `message` "Ketersediaan diperbarui".
+
+Error:
+
+- **409** relawan sedang `Bertugas`: `{ "success": false, "message": "Kamu sedang bertugas. Selesaikan tugas dulu sebelum mengubah ketersediaan." }`
+- **422** validasi, contoh: `{ "success": false, "message": "Data tidak valid", "errors": { "latitude_terkini": ["Lokasi di luar Kota Bandung."] } }`
+
+## Profil relawan
+
+### GET /relawan/profil (Relawan)
+
+```json
+{ "success": true, "message": "Profil relawan", "data": {
+  "keahlian": ["makanan", "air_bersih"], "kecamatan": "Buahbatu",
+  "status_ketersediaan": "Tersedia", "latitude": -6.948, "longitude": 107.653,
+  "profil_lengkap": true } }
+```
+
+`profil_lengkap` bernilai `true` jika keahlian dan kecamatan terisi (lokasi tidak dihitung). Relawan tanpa profil mendapat `keahlian: []`, `kecamatan: null`, `profil_lengkap: false`.
+
+### PUT /relawan/profil (Relawan)
+
+| Field | Tipe | Wajib | Aturan |
+| --- | --- | --- | --- |
+| keahlian | array string | Ya | ≥ 1, tidak berulang, dari: evakuasi, makanan, air\_bersih, obat, penyelamatan |
+| kecamatan | string | Ya | ≤ 50 karakter |
+
+```json
+{ "keahlian": ["makanan"], "kecamatan": "Sumur Bandung" }
+```
+
+Respons 200 sama seperti GET, dengan `message` "Profil disimpan". Status dan lokasi tidak berubah. Boleh dipanggil saat `Bertugas`.
+
+Error: **422** validasi, contoh: `{ "success": false, "message": "Data tidak valid", "errors": { "keahlian": ["Pilih minimal satu keahlian."] } }`
+
+## Status ketersediaan otomatis
+
+- Menerima tugas → relawan menjadi `Bertugas`. Selama itu status dan lokasi tidak bisa diubah (409).
+- Menyelesaikan tugas → relawan kembali `Tersedia`.
+- Menolak tawaran atau membiarkannya kedaluwarsa tidak mengubah status relawan.
+- Di aplikasi tidak ada sakelar ketersediaan. Tombol "Simpan lokasi" mengirim `PUT /relawan/ketersediaan` dengan `status_ketersediaan: "Tersedia"`. API masih menerima `Tidak Tersedia`.
+
+## Pencocokan relawan
+
+Dijalankan setelah verifikasi admin, setelah relawan menolak, dan oleh scheduler tiap 5 menit untuk permintaan `Permintaan Diterima` yang tidak punya penugasan aktif.
+
+Syarat kandidat:
+
+- status `Tersedia`;
+- profil lengkap: keahlian, kecamatan, dan lokasi (lintang dan bujur) terisi;
+- keahlian memuat **kebutuhan utama**, yaitu kategori bernilai tertinggi (penyelamatan > evakuasi > obat > air\_bersih > makanan);
+- tidak punya penugasan `Menunggu Respons` atau `Diterima`;
+- belum pernah ditawari permintaan yang sama.
+
+Jarak dihitung dengan rumus Haversine (garis lurus). Sistem mencari dalam radius 5 km; jika kosong, diperluas satu kali ke 10 km. Skor kecocokan = 100 × (0,5 × kategori dikuasai / kategori diminta + 0,5 × (1 − jarak / radius)). Hanya satu relawan terbaik yang ditawari pada satu waktu (seri: jarak terdekat, lalu id terkecil).
+
+Tawaran berlaku `FS_TAWARAN_BATAS_MENIT` menit (bawaan 5). Radius diatur dengan `FS_MATCHING_RADIUS_KM` dan `FS_MATCHING_RADIUS_MAKS_KM`. Scheduler dijalankan dengan `php artisan schedule:work`.
+
+## Rencana (belum dibuat)
+
+Endpoint di bagian ini **belum ada** di `routes/api.php`. Isinya rancangan awal dan bisa berubah.
+
+| Metode dan rute | Peran | Fungsi |
+| --- | --- | --- |
+| GET /permintaan/{kode} | Warga | Detail permintaan milik sendiri |
+| GET /lacak/{kode} | Publik | Lacak status tanpa login |
+| GET /peta/permintaan | Relawan, Admin | Penanda peta permintaan aktif dan sensor |
+| GET /notifikasi | Semua | Daftar notifikasi |
+| POST /notifikasi/{id}/baca | Semua | Tandai dibaca |
+| GET /admin/dashboard | Admin | Ringkasan |
+| GET /admin/permintaan, GET /admin/permintaan/{id} | Admin | Daftar dan detail permintaan |
+| GET, POST /admin/relawan; PATCH /admin/relawan/{id} | Admin | Kelola relawan |
+| POST /admin/sensor/{id}/manual | Admin | Input tinggi air manual |
+| GET /admin/rekap | Admin | Unduh CSV |
+
+### Endpoint sensor
+
+#### POST /sensor/readings
 
 Dipanggil oleh sensor fisik, simulator, atau Postman. Header `Authorization: Bearer <api_token sensor>`; token ini berbeda dengan token pengguna.
 
