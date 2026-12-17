@@ -32,7 +32,7 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
   void _info(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
   List<Map<String, dynamic>> _baca(Object? d) => [for (final e in (d as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
 
-  /// Memuat kartu ketersediaan dan daftar penugasan; kegagalan salah satunya tidak membatalkan yang lain.
+  /// Memuat kartu lokasi dan daftar penugasan; kegagalan salah satunya tidak membatalkan yang lain.
   Future<void> muat() async {
     String? eKet, eDaftar;
     Map<String, dynamic>? ket = ketersediaan;
@@ -63,15 +63,15 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
   String? _cekLat(String? v) { final n = _angka(v ?? ''); return n == null ? 'Isi dengan angka' : (n < batasLatMin || n > batasLatMax) ? 'Lokasi di luar Kota Bandung.' : null; }
   String? _cekLng(String? v) { final n = _angka(v ?? ''); return n == null ? 'Isi dengan angka' : (n < batasLngMin || n > batasLngMax) ? 'Lokasi di luar Kota Bandung.' : null; }
 
-  Future<void> ubah(String status) async {
-    if (ubahBusy) return;
-    final tersedia = status == 'Tersedia';
-    if (tersedia && !form.currentState!.validate()) return;
+  // Status diatur sistem (Bertugas saat menerima tugas, Tersedia saat selesai). Menyimpan lokasi
+  // mengirim "Tersedia" karena itu syarat agar relawan bisa dicocokkan.
+  Future<void> simpanLokasi() async {
+    if (ubahBusy || !form.currentState!.validate()) return;
     setState(() => ubahBusy = true);
     try {
-      await widget.api.put('/relawan/ketersediaan', {'status_ketersediaan': status, if (tersedia) 'latitude_terkini': _angka(lat.text), if (tersedia) 'longitude_terkini': _angka(lng.text)});
+      await widget.api.put('/relawan/ketersediaan', {'status_ketersediaan': 'Tersedia', 'latitude_terkini': _angka(lat.text), 'longitude_terkini': _angka(lng.text)});
       if (!mounted) return;
-      _info('Ketersediaan diperbarui: $status.');
+      _info('Lokasi disimpan.');
       await muat();
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -118,15 +118,15 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
     FilledButton(onPressed: bukaProfil, child: const Text('Lengkapi Profil')),
   ]));
 
-  Widget kartuKetersediaan() {
+  Widget kartuLokasi() {
     final status = ketersediaan?['status_ketersediaan']?.toString();
     final bertugas = status == 'Bertugas';
     final warna = switch (status) { 'Tersedia' => const Color(0xFF388E3C), 'Bertugas' => const Color(0xFFF57C00), _ => const Color(0xFF66677C) };
     return Container(margin: const EdgeInsets.only(bottom: 18), padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)), child: Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [const Expanded(child: Text('Ketersediaan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))), if (status != null) Lencana(status, warna)]),
+      Row(children: [const Expanded(child: Text('Lokasi saya', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))), if (status != null) Lencana(status, warna)]),
       const SizedBox(height: 10),
       if (errorKet != null) Text(errorKet!, style: const TextStyle(color: Color(0xFF9C2424), fontSize: 12))
-      else if (bertugas) const Text('Anda sedang bertugas, jadi status tidak bisa diubah. Status kembali Tersedia otomatis setelah tugas selesai.', style: TextStyle(color: muted, fontSize: 12))
+      else if (bertugas) const Text('Anda sedang bertugas, jadi lokasi dan status tidak bisa diubah. Status kembali Tersedia otomatis setelah tugas selesai.', style: TextStyle(color: muted, fontSize: 12))
       else ...[
         TombolLokasiSaya(service: widget.lokasi, onLokasi: (la, lo) => setState(() { lat.text = la.toStringAsFixed(6); lng.text = lo.toStringAsFixed(6); })),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -134,10 +134,7 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
           Expanded(child: Field(key: const Key('lng'), label: 'Longitude', hint: '107.6191', icon: Icons.place_outlined, controller: lng, keyboard: const TextInputType.numberWithOptions(signed: true, decimal: true), validator: _cekLng)),
         ]),
         const Text('Lokasi dipakai untuk mencocokkan Anda dengan permintaan terdekat.', style: TextStyle(color: muted, fontSize: 11)), const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: OutlinedButton(onPressed: ubahBusy ? null : () => ubah('Tidak Tersedia'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)), child: const Text('Tidak Tersedia'))), const SizedBox(width: 12),
-          Expanded(child: FilledButton(onPressed: ubahBusy ? null : () => ubah('Tersedia'), child: ubahBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Tersedia'))),
-        ]),
+        FilledButton(onPressed: ubahBusy ? null : simpanLokasi, child: ubahBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Simpan lokasi')),
       ],
     ])));
   }
@@ -195,7 +192,7 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Tugas Relawan'), backgroundColor: bg, actions: [IconButton(tooltip: 'Profil relawan', icon: const Icon(Icons.person_outline), onPressed: bukaProfil), IconButton(tooltip: 'Muat ulang', icon: const Icon(Icons.refresh), onPressed: loading ? null : () { setState(() => loading = true); muat(); })]),
     body: SafeArea(child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: RefreshIndicator(onRefresh: muat, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(20), children: [
-      if (loading) const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator())) else ...[if (profilBelumLengkap) kartuProfil(), kartuKetersediaan(), const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('Penugasan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))), daftar()],
+      if (loading) const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator())) else ...[if (profilBelumLengkap) kartuProfil(), kartuLokasi(), const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('Penugasan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))), daftar()],
     ]))))),
   );
 }
