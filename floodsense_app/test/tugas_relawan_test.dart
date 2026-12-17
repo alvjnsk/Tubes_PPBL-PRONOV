@@ -35,7 +35,7 @@ Map<String, dynamic> ok() => {'success': true, 'data': {}};
 
 /// Handler dasar: GET dari peta, aksi POST/PUT lewat [aksi].
 Object Function(String, String, Map<String, dynamic>?) dasar({required Object Function() k, required Object Function() d, Object Function(String, String)? aksi}) =>
-    (m, p, b) => p == '/relawan/ketersediaan' && m == 'GET' ? k() : p == '/penugasan' ? d() : (aksi?.call(m, p) ?? ok());
+    (m, p, b) => p == '/relawan/ketersediaan' && m == 'GET' ? k() : p == '/penugasan' ? d() : p == '/relawan/profil' && m == 'GET' ? ok() : (aksi?.call(m, p) ?? ok());
 
 Future<void> tampil(WidgetTester t, Widget w) async {
   t.view.physicalSize = const Size(1200, 4000);

@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import 'package:latlong2/latlong.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
+import 'lengkapi_profil_page.dart';
 import 'lokasi_service.dart';
 import 'peta_bantuan.dart';
 import 'tampilan_bantuan.dart';
@@ -21,7 +22,7 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
   Map<String, dynamic>? ketersediaan;
   List<Map<String, dynamic>> tugas = [];
   String? errorKet, errorDaftar;
-  bool loading = true, ubahBusy = false, lokasiTerisi = false;
+  bool loading = true, ubahBusy = false, lokasiTerisi = false, profilBelumLengkap = false;
   final proses = <int>{};
 
   @override void initState() { super.initState(); muat(); }
@@ -41,8 +42,15 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
       ket = r['data'] is Map ? Map<String, dynamic>.from(r['data'] as Map) : null;
     } on ApiException catch (e) { eKet = _pesan(e); }
     try { daftar = _baca((await widget.api.request('/penugasan'))['data']); } on ApiException catch (e) { eDaftar = _pesan(e); }
+    // Gagal memuat profil tidak menghalangi layar; peringatan memakai nilai terakhir.
+    var belumLengkap = profilBelumLengkap;
+    try {
+      final data = (await widget.api.request('/relawan/profil'))['data'];
+      belumLengkap = data is Map && data['profil_lengkap'] == false;
+    } on ApiException { /* error server sudah tampil di kartu lain */ }
     if (!mounted) return;
     setState(() {
+      profilBelumLengkap = belumLengkap;
       ketersediaan = ket; tugas = daftar; errorKet = eKet; errorDaftar = eDaftar; loading = false;
       // Kolom lokasi diisi dari lokasi terakhir di server hanya sekali, supaya isian pengguna tidak tertimpa.
       if (!lokasiTerisi && ket != null && ket['latitude_terkini'] is num && ket['longitude_terkini'] is num) {
@@ -98,6 +106,17 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
     ));
     if (ya == true && mounted) await aksi(t, 'tolak', 'Penugasan $kode ditolak.');
   }
+
+  Future<void> bukaProfil() async {
+    final tersimpan = await Navigator.push<bool>(context, MaterialPageRoute(builder: (_) => LengkapiProfilPage(api: widget.api)));
+    if (tersimpan == true && mounted) await muat();
+  }
+
+  Widget kartuProfil() => Container(key: const Key('peringatan-profil'), margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFFFFF4DB), borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    const BarisIkon(Icons.warning_amber_outlined, 'Profil belum lengkap, Anda belum bisa menerima tawaran tugas'),
+    const SizedBox(height: 6),
+    FilledButton(onPressed: bukaProfil, child: const Text('Lengkapi Profil')),
+  ]));
 
   Widget kartuKetersediaan() {
     final status = ketersediaan?['status_ketersediaan']?.toString();
@@ -174,9 +193,9 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Tugas Relawan'), backgroundColor: bg, actions: [IconButton(tooltip: 'Muat ulang', icon: const Icon(Icons.refresh), onPressed: loading ? null : () { setState(() => loading = true); muat(); })]),
+    appBar: AppBar(title: const Text('Tugas Relawan'), backgroundColor: bg, actions: [IconButton(tooltip: 'Profil relawan', icon: const Icon(Icons.person_outline), onPressed: bukaProfil), IconButton(tooltip: 'Muat ulang', icon: const Icon(Icons.refresh), onPressed: loading ? null : () { setState(() => loading = true); muat(); })]),
     body: SafeArea(child: Align(alignment: Alignment.topCenter, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 640), child: RefreshIndicator(onRefresh: muat, child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.all(20), children: [
-      if (loading) const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator())) else ...[kartuKetersediaan(), const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('Penugasan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))), daftar()],
+      if (loading) const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator())) else ...[if (profilBelumLengkap) kartuProfil(), kartuKetersediaan(), const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('Penugasan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))), daftar()],
     ]))))),
   );
 }
