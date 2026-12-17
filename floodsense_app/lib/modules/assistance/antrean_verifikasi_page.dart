@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart' show TileProvider;
 import '../../core/api.dart';
 import '../../core/theme.dart';
+import 'peta_bantuan.dart';
 import 'tampilan_bantuan.dart';
 
 class AntreanVerifikasiPage extends StatefulWidget {
   final Api api;
-  const AntreanVerifikasiPage({super.key, required this.api});
+  final TileProvider? tileProvider;
+  const AntreanVerifikasiPage({super.key, required this.api, this.tileProvider});
   @override State<AntreanVerifikasiPage> createState() => _AntreanVerifikasiPageState();
 }
 
@@ -85,6 +88,7 @@ class _AntreanVerifikasiPageState extends State<AntreanVerifikasiPage> {
     final tingkat = p['tingkat_prioritas']?.toString();
     final rentan = [for (final k in (p['kondisi_rentan'] as List? ?? const [])) labelDari(kondisiRentan, k)];
     final lokasi = [p['kelurahan'], p['kecamatan']].where((e) => e != null && '$e'.isNotEmpty).join(', ');
+    final lokasiPeta = titikDari(p['latitude'], p['longitude']);
     final nama = (p['warga'] is Map ? (p['warga'] as Map)['name'] : null)?.toString();
     return Container(key: Key('kartu-$id'), margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [Expanded(child: Text('${p['kode_permintaan']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy))), Lencana('${tingkat ?? '-'} · skor ${p['skor_prioritas']}', warnaTingkat(tingkat))]),
@@ -94,6 +98,7 @@ class _AntreanVerifikasiPageState extends State<AntreanVerifikasiPage> {
       if (rentan.isNotEmpty) baris(Icons.warning_amber_outlined, 'Rentan: ${rentan.join(', ')}'),
       baris(Icons.place_outlined, lokasi.isEmpty ? '-' : lokasi),
       baris(Icons.schedule_outlined, formatWaktu(p['dibuat_pada']?.toString())),
+      if (lokasiPeta != null) Padding(padding: const EdgeInsets.only(top: 4, bottom: 6), child: OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PetaPermintaanPage(tileProvider: widget.tileProvider, titik: [TitikPeta(lokasiPeta, '${p['kode_permintaan']} · ${tingkat ?? '-'}', warnaTingkat(tingkat))]))), icon: const Icon(Icons.map_outlined, size: 19), label: const Text('Lihat di peta'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)))),
       const SizedBox(height: 10),
       Row(children: [
         Expanded(child: OutlinedButton(onPressed: sibuk ? null : () => tolak(p), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46), foregroundColor: const Color(0xFF9C2424)), child: const Text('Tolak'))),

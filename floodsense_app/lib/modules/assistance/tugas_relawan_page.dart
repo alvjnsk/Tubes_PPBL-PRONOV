@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart' show TileProvider;
+import 'package:latlong2/latlong.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import 'lokasi_service.dart';
+import 'peta_bantuan.dart';
 import 'tampilan_bantuan.dart';
 
 class TugasRelawanPage extends StatefulWidget {
   final Api api;
   final LokasiService lokasi;
-  const TugasRelawanPage({super.key, required this.api, LokasiService? lokasi}) : lokasi = lokasi ?? const LokasiService();
+  final TileProvider? tileProvider;
+  const TugasRelawanPage({super.key, required this.api, LokasiService? lokasi, this.tileProvider}) : lokasi = lokasi ?? const LokasiService();
   @override State<TugasRelawanPage> createState() => _TugasRelawanPageState();
 }
 
@@ -119,6 +123,14 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
     ])));
   }
 
+  void lihatPeta(LatLng lokasi, String kode, String? tingkat) {
+    final posisi = titikDari(ketersediaan?['latitude_terkini'], ketersediaan?['longitude_terkini']);
+    Navigator.push(context, MaterialPageRoute(builder: (_) => PetaPermintaanPage(tileProvider: widget.tileProvider, titik: [
+      TitikPeta(lokasi, '$kode · ${tingkat ?? '-'}', warnaTingkat(tingkat)),
+      if (posisi != null) TitikPeta(posisi, 'Posisi Anda', blue, ikon: Icons.person_pin_circle),
+    ])));
+  }
+
   Widget kartuTugas(Map<String, dynamic> t) {
     final id = (t['id_penugasan'] as num).toInt(), sibuk = proses.contains(id);
     final p = Map<String, dynamic>.from(t['permintaan'] as Map);
@@ -126,6 +138,7 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
     final rentan = [for (final k in (p['kondisi_rentan'] as List? ?? const [])) labelDari(kondisiRentan, k)];
     final lokasi = [p['kelurahan'], p['kecamatan']].where((e) => e != null && '$e'.isNotEmpty).join(', ');
     final kode = '${p['kode_permintaan']}';
+    final lokasiPeta = titikDari(p['latitude'], p['longitude']);
     Widget spin() => const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white));
     // Sesuai PenugasanService: terima/tolak untuk Menunggu Respons; berangkat untuk Diterima + Relawan Ditemukan; selesai untuk Diterima + Dalam Perjalanan.
     Widget? tombol;
@@ -149,6 +162,7 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
       BarisIkon(Icons.inventory_2_outlined, [for (final k in (p['kategori_bantuan'] as List? ?? const [])) labelDari(kategoriBantuan, k)].join(', ')),
       if (rentan.isNotEmpty) BarisIkon(Icons.warning_amber_outlined, 'Rentan: ${rentan.join(', ')}'),
       BarisIkon(Icons.place_outlined, lokasi.isEmpty ? '-' : lokasi),
+      if (lokasiPeta != null) Padding(padding: const EdgeInsets.only(top: 4, bottom: 6), child: OutlinedButton.icon(onPressed: () => lihatPeta(lokasiPeta, kode, tingkat), icon: const Icon(Icons.map_outlined, size: 19), label: const Text('Lihat di peta'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)))),
       if (tombol != null) ...[const SizedBox(height: 10), tombol],
     ]));
   }

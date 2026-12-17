@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart' show TileProvider;
+import 'package:latlong2/latlong.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import 'lacak_status_page.dart';
 import 'lokasi_service.dart';
+import 'peta_bantuan.dart';
 import 'tampilan_bantuan.dart';
 
 class AjukanPermintaanPage extends StatefulWidget {
   final Api api;
   final LokasiService lokasi;
-  const AjukanPermintaanPage({super.key, required this.api, LokasiService? lokasi}) : lokasi = lokasi ?? const LokasiService();
+  final TileProvider? tileProvider;
+  const AjukanPermintaanPage({super.key, required this.api, LokasiService? lokasi, this.tileProvider}) : lokasi = lokasi ?? const LokasiService();
   @override State<AjukanPermintaanPage> createState() => _AjukanPermintaanPageState();
 }
 
@@ -65,6 +69,13 @@ class _AjukanPermintaanPageState extends State<AjukanPermintaanPage> {
     if (lihat == true && mounted) Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => LacakStatusPage(api: widget.api)));
   }
 
+  Future<void> pilihDiPeta() async {
+    final la = _angka(lat.text), lo = _angka(lng.text);
+    final awal = la != null && lo != null && dalamKotaBandung(la, lo) ? LatLng(la, lo) : null;
+    final hasil = await Navigator.push<LatLng>(context, MaterialPageRoute(builder: (_) => PilihLokasiPage(awal: awal, tileProvider: widget.tileProvider)));
+    if (hasil != null && mounted) setState(() { lat.text = hasil.latitude.toStringAsFixed(6); lng.text = hasil.longitude.toStringAsFixed(6); });
+  }
+
   Widget errorBox() => error == null ? const SizedBox.shrink() : Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(12), decoration: BoxDecoration(color: const Color(0xFFFFE9E9), borderRadius: BorderRadius.circular(9)), child: Text(error!, style: const TextStyle(color: Color(0xFF9C2424), fontSize: 12)));
 
   Widget pilihan(String judul, Map<String, String> opsi, Set<String> terpilih, {String? galat}) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -84,6 +95,7 @@ class _AjukanPermintaanPageState extends State<AjukanPermintaanPage> {
       pilihan('Kondisi rentan (opsional)', kondisiRentan, rentan),
       Field(key: const Key('kecamatan'), label: 'Kecamatan', hint: 'Contoh: Bandung Kulon', icon: Icons.map_outlined, controller: kecamatan, validator: _wajib),
       Field(key: const Key('kelurahan'), label: 'Kelurahan (opsional)', hint: 'Contoh: Caringin', icon: Icons.location_city_outlined, controller: kelurahan),
+      Padding(padding: const EdgeInsets.only(bottom: 12), child: OutlinedButton.icon(onPressed: busy ? null : pilihDiPeta, icon: const Icon(Icons.map_outlined, size: 19), label: const Text('Pilih di peta'), style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)))),
       TombolLokasiSaya(service: widget.lokasi, onLokasi: (la, lo) => setState(() { lat.text = la.toStringAsFixed(6); lng.text = lo.toStringAsFixed(6); })),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: Field(key: const Key('lat'), label: 'Latitude', hint: '-6.9175', icon: Icons.my_location, controller: lat, keyboard: const TextInputType.numberWithOptions(signed: true, decimal: true), validator: _koordinat)), const SizedBox(width: 10),
