@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:video_player/video_player.dart';
 import '../../../core/theme.dart';
 import '../cubit/dashboard_cubit.dart';
 
@@ -179,18 +180,7 @@ class PantauPage extends StatelessWidget {
                         const SizedBox(height: 10),
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            d.cctvImageUrl,
-                            height: 165,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => Container(
-                              height: 110,
-                              color: pale,
-                              alignment: Alignment.center,
-                              child: const Text('Stream CCTV Lapangan'),
-                            ),
-                          ),
+                          child: _LiveCctvPlayer(streamUrl: d.cctvImageUrl),
                         ),
                       ],
                     ],
@@ -242,6 +232,175 @@ class PantauPage extends StatelessWidget {
           Text(subtitle, style: const TextStyle(color: muted, fontSize: 11)),
         ],
       ),
+    );
+  }
+}
+
+class _LiveCctvPlayer extends StatefulWidget {
+  final String streamUrl;
+
+  const _LiveCctvPlayer({required this.streamUrl});
+
+  @override
+  State<_LiveCctvPlayer> createState() => _LiveCctvPlayerState();
+}
+
+class _LiveCctvPlayerState extends State<_LiveCctvPlayer> {
+  VideoPlayerController? _controller;
+  bool _isError = false;
+
+  bool get _isHlsStream =>
+      widget.streamUrl.contains('.m3u8') || widget.streamUrl.contains('cctv-stream');
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isHlsStream) {
+      _initStream();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _LiveCctvPlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.streamUrl != widget.streamUrl) {
+      _disposeController();
+      if (_isHlsStream) {
+        _initStream();
+      }
+    }
+  }
+
+  Future<void> _initStream() async {
+    setState(() => _isError = false);
+    final controller = VideoPlayerController.networkUrl(Uri.parse(widget.streamUrl));
+    _controller = controller;
+
+    try {
+      await controller.initialize();
+      if (!mounted) return;
+      await controller.setVolume(0); // Wajib mute agar autoplay berjalan di Google Chrome
+      await controller.setLooping(true);
+      await controller.play();
+      setState(() {});
+    } catch (_) {
+      if (mounted) {
+        setState(() => _isError = true);
+      }
+    }
+  }
+
+  void _disposeController() {
+    _controller?.dispose();
+    _controller = null;
+  }
+
+  @override
+  void dispose() {
+    _disposeController();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Tetap dukung tampilan gambar statis apabila URL belum berupa stream .m3u8
+    if (!_isHlsStream) {
+      return Image.network(
+        widget.streamUrl,
+        height: 185,
+        width: double.infinity,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Container(
+          height: 120,
+          color: pale,
+          alignment: Alignment.center,
+          child: const Text('Stream CCTV Lapangan'),
+        ),
+      );
+    }
+
+    if (_isError) {
+      return Container(
+        height: 185,
+        width: double.infinity,
+        color: pale,
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.videocam_off_outlined, color: muted, size: 28),
+            const SizedBox(height: 6),
+            const Text(
+              'Stream CCTV Kota Bandung terputus atau kamera sedang offline',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: muted, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: _initStream,
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) {
+      return Container(
+        height: 185,
+        width: double.infinity,
+        color: Colors.black87,
+        alignment: Alignment.center,
+        child: const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(color: Colors.white),
+            SizedBox(height: 10),
+            Text(
+              'Menghubungkan ke CCTV Kota Bandung...',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Stack(
+      children: [
+        AspectRatio(
+          aspectRatio: controller.value.aspectRatio > 0 ? controller.value.aspectRatio : 16 / 9,
+          child: VideoPlayer(controller),
+        ),
+        Positioned(
+          top: 10,
+          left: 10,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.red.shade700,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.circle, color: Colors.white, size: 8),
+                SizedBox(width: 5),
+                Text(
+                  'LIVE • BANDUNG',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

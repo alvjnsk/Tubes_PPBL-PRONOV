@@ -37,6 +37,7 @@ class PenangananController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'laporan_id' => 'required',
             'location' => 'required|string|max:255',
             'title' => 'required|string|max:255',
             'team_code' => 'required|string|max:10',

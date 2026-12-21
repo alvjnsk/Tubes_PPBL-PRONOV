@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme.dart';
 import '../cubit/penanganan_cubit.dart';
+import '../cubit/verifikasi_cubit.dart';
 import '../models/penanganan_model.dart';
+import '../models/verifikasi_model.dart';
 
 class PenangananPage extends StatelessWidget {
   final Future<void> Function() onLogout;
@@ -60,26 +62,48 @@ class PenangananPage extends StatelessWidget {
                     children: [
                       Text(
                         d.sectorName,
-                        style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          Expanded(child: _statBox('${d.criticalPointsCount} Titik Kritis', d.criticalPointsSubtitle)),
+                          Expanded(
+                            child: _statBox(
+                              '${d.criticalPointsCount} Titik Kritis',
+                              d.criticalPointsSubtitle,
+                            ),
+                          ),
                           const SizedBox(width: 10),
-                          Expanded(child: _statBox('${d.fieldTeamsCount} Regu Aktif', d.fieldTeamsSubtitle)),
+                          Expanded(
+                            child: _statBox(
+                              '${d.fieldTeamsCount} Regu Aktif',
+                              d.fieldTeamsSubtitle,
+                            ),
+                          ),
                         ],
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text('Operasi Lapangan Aktif', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                const Text(
+                  'Operasi Lapangan Aktif',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
                 const SizedBox(height: 10),
                 if (d.activeItems.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 32),
-                    child: Center(child: Text('Belum ada penugasan aktif', style: TextStyle(color: muted))),
+                    child: Center(
+                      child: Text(
+                        'Belum ada penugasan aktif',
+                        style: TextStyle(color: muted),
+                      ),
+                    ),
                   )
                 else
                   ...d.activeItems.map((item) => _taskCard(item)),
@@ -101,7 +125,14 @@ class PenangananPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 14,
+            ),
+          ),
           const SizedBox(height: 2),
           Text(sub, style: const TextStyle(color: Colors.white70, fontSize: 11)),
         ],
@@ -140,13 +171,22 @@ class PenangananPage extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(item.location, style: const TextStyle(color: muted, fontSize: 12)),
+                child: Text(
+                  item.location,
+                  style: const TextStyle(color: muted, fontSize: 12),
+                ),
               ),
-              Text('${item.progressPercent}%', style: const TextStyle(fontWeight: FontWeight.w800, color: blue)),
+              Text(
+                '${item.progressPercent}%',
+                style: const TextStyle(fontWeight: FontWeight.w800, color: blue),
+              ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(item.title.replaceAll('\n', ' '), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+          Text(
+            item.title.replaceAll('\n', ' '),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          ),
           const SizedBox(height: 8),
           LinearProgressIndicator(
             value: item.progressPercent / 100.0,
@@ -161,11 +201,18 @@ class PenangananPage extends StatelessWidget {
                 backgroundColor: pale,
                 child: Text(
                   item.teamCode,
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: blue),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: blue,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              Text('${item.teamName} • ${item.teamStatusNote}', style: const TextStyle(fontSize: 12, color: muted)),
+              Text(
+                '${item.teamName} • ${item.teamStatusNote}',
+                style: const TextStyle(fontSize: 12, color: muted),
+              ),
             ],
           ),
         ],
@@ -174,75 +221,276 @@ class PenangananPage extends StatelessWidget {
   }
 
   void _openAssignDialog(BuildContext context) {
-    final locCtrl = TextEditingController();
+    // Ambil kedua Cubit dari context halaman sebelum masuk ke dialog (root Navigator)
+    final verifikasiCubit = context.read<VerifikasiCubit>();
+    final penangananCubit = context.read<PenangananCubit>();
+
+    if (verifikasiCubit.state.reports.isEmpty) {
+      verifikasiCubit.loadReports();
+    }
+
     final titleCtrl = TextEditingController();
-    String selectedTeam = 'Tim Charlie-3';
+    String? selectedReportId;
+    bool initializedFromReport = false;
+    String selectedTeamName = penangananCubit.state.teams.first.name;
     bool isCritical = true;
 
     showDialog(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: const Text('Tugaskan Regu Lapangan'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: locCtrl,
-                decoration: const InputDecoration(hintText: 'Lokasi (mis. Dayeuhkolot RW 03)'),
+      builder: (ctx) => BlocBuilder<VerifikasiCubit, VerifikasiState>(
+        bloc: verifikasiCubit,
+        builder: (ctx, verState) {
+          return BlocBuilder<PenangananCubit, PenangananState>(
+            bloc: penangananCubit,
+            builder: (ctx, penState) {
+              final verifiedReports = verState.verifiedReports;
+              final teams = penState.teams;
+
+              if (verifiedReports.isNotEmpty &&
+                  (selectedReportId == null ||
+                      !verifiedReports.any((r) => r.id == selectedReportId))) {
+                selectedReportId = verifiedReports.first.id;
+                if (!initializedFromReport) {
+                  isCritical = verifiedReports.first.severity == WaterSeverity.critical;
+                  initializedFromReport = true;
+                }
+              }
+
+              if (teams.isNotEmpty && !teams.any((t) => t.name == selectedTeamName)) {
+                selectedTeamName = teams.first.name;
+              }
+
+              return StatefulBuilder(
+                builder: (ctx, setModalState) => AlertDialog(
+                  title: const Text('Tugaskan Regu Lapangan'),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (verState.isLoading && verifiedReports.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 12),
+                            child: Center(child: CircularProgressIndicator()),
+                          )
+                        else if (verifiedReports.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Text(
+                              'Belum ada laporan warga yang terverifikasi. Verifikasi laporan terlebih dahulu di tab Verifikasi sebelum menugaskan tim.',
+                              style: TextStyle(
+                                color: Color(0xFF92400E),
+                                fontSize: 12.5,
+                                height: 1.4,
+                              ),
+                            ),
+                          )
+                        else
+                          DropdownButtonFormField<String>(
+                            key: ValueKey('report_$selectedReportId'),
+                            initialValue: selectedReportId,
+                            isExpanded: true,
+                            decoration: const InputDecoration(
+                              labelText: 'Pilih Laporan Terverifikasi',
+                            ),
+                            items: verifiedReports.map((r) {
+                              return DropdownMenuItem<String>(
+                                value: r.id,
+                                child: Text(
+                                  '${r.location} (${r.district} • ${r.waterLevelCm} cm)',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (v) {
+                              if (v == null) return;
+                              final picked = verifiedReports.firstWhere((r) => r.id == v);
+                              setModalState(() {
+                                selectedReportId = v;
+                                isCritical = picked.severity == WaterSeverity.critical;
+                              });
+                            },
+                          ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          controller: titleCtrl,
+                          decoration: const InputDecoration(
+                            hintText: 'Jenis Tindakan (mis. Evakuasi Perahu Karet)',
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        DropdownButtonFormField<String>(
+                          key: ValueKey('team_${selectedTeamName}_${teams.length}'),
+                          initialValue: selectedTeamName,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Regu Lapangan',
+                          ),
+                          items: [
+                            ...teams.map(
+                              (t) => DropdownMenuItem<String>(
+                                value: t.name,
+                                child: Text(
+                                  t.displayLabel,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                            const DropdownMenuItem<String>(
+                              value: '__ADD_NEW_TEAM__',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.add_circle_outline_rounded, size: 18, color: blue),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'Tambah Tim Baru...',
+                                    style: TextStyle(
+                                      color: blue,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          onChanged: (v) async {
+                            if (v == null) return;
+                            if (v == '__ADD_NEW_TEAM__') {
+                              final createdName = await _openAddTeamDialog(ctx, penangananCubit);
+                              if (createdName != null && ctx.mounted) {
+                                setModalState(() => selectedTeamName = createdName);
+                              }
+                              return;
+                            }
+                            setModalState(() => selectedTeamName = v);
+                          },
+                        ),
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Prioritas Kritis', style: TextStyle(fontSize: 13)),
+                          value: isCritical,
+                          onChanged: (v) => setModalState(() => isCritical = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Batal'),
+                    ),
+                    FilledButton(
+                      onPressed: verifiedReports.isEmpty
+                          ? null
+                          : () async {
+                              if (selectedReportId == null || titleCtrl.text.trim().isEmpty) {
+                                return;
+                              }
+                              final report = verifiedReports.firstWhere(
+                                (r) => r.id == selectedReportId,
+                              );
+                              final team = teams.firstWhere(
+                                (t) => t.name == selectedTeamName,
+                                orElse: () => teams.first,
+                              );
+                              final locationLabel = report.location
+                                      .toLowerCase()
+                                      .contains(report.district.toLowerCase())
+                                  ? report.location
+                                  : '${report.location}, ${report.district}';
+
+                              final err = await penangananCubit.assignTeam(
+                                laporanId: report.id,
+                                location: locationLabel,
+                                title: titleCtrl.text.trim(),
+                                teamCode: team.code,
+                                teamName: team.name,
+                                isCritical: isCritical,
+                              );
+                              if (!ctx.mounted) return;
+                              Navigator.pop(ctx);
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(err ?? 'Tim berhasil ditugaskan')),
+                                );
+                              }
+                            },
+                      child: const Text('Kirim Tugas'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Future<String?> _openAddTeamDialog(
+    BuildContext context,
+    PenangananCubit penangananCubit,
+  ) async {
+    final nameCtrl = TextEditingController();
+    final codeCtrl = TextEditingController();
+    final roleCtrl = TextEditingController();
+
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tambah Regu Lapangan'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(
+                hintText: 'Nama Tim (mis. Tim Delta-4)',
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(hintText: 'Jenis Tindakan (mis. Evakuasi Perahu Karet)'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: codeCtrl,
+              maxLength: 4,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(
+                hintText: 'Kode Regu (mis. D4)',
+                counterText: '',
               ),
-              const SizedBox(height: 10),
-              DropdownButtonFormField<String>(
-                initialValue: selectedTeam,
-                items: const [
-                  DropdownMenuItem(value: 'Tim Alfa-1', child: Text('Tim Alfa-1 (SAR)')),
-                  DropdownMenuItem(value: 'Tim Bravo-2', child: Text('Tim Bravo-2 (Pompa)')),
-                  DropdownMenuItem(value: 'Tim Charlie-3', child: Text('Tim Charlie-3 (Logistik)')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setModalState(() => selectedTeam = v);
-                },
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: roleCtrl,
+              decoration: const InputDecoration(
+                hintText: 'Bidang Tugas (mis. Medis & Evakuasi)',
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Prioritas Kritis', style: TextStyle(fontSize: 13)),
-                value: isCritical,
-                onChanged: (v) => setModalState(() => isCritical = v),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-            FilledButton(
-              onPressed: () async {
-                if (locCtrl.text.trim().isEmpty || titleCtrl.text.trim().isEmpty) return;
-                final code = selectedTeam.contains('Alfa')
-                    ? 'A1'
-                    : selectedTeam.contains('Bravo')
-                        ? 'B2'
-                        : 'C3';
-                final err = await context.read<PenangananCubit>().assignTeam(
-                      location: locCtrl.text.trim(),
-                      title: titleCtrl.text.trim(),
-                      teamCode: code,
-                      teamName: selectedTeam,
-                      isCritical: isCritical,
-                    );
-                if (!ctx.mounted) return;
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(err ?? 'Tim berhasil ditugaskan')),
-                );
-              },
-              child: const Text('Kirim Tugas'),
             ),
           ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final newName = nameCtrl.text.trim();
+              if (newName.isEmpty) return;
+              await penangananCubit.addTeam(
+                name: newName,
+                code: codeCtrl.text.trim(),
+                role: roleCtrl.text.trim(),
+              );
+              if (!ctx.mounted) return;
+              Navigator.pop(ctx, newName);
+            },
+            child: const Text('Simpan Tim'),
+          ),
+        ],
       ),
     );
   }

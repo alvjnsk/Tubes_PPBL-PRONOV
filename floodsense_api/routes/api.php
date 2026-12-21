@@ -1,9 +1,15 @@
 <?php
-use App\Modules\Core\AuthController;
-use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\Api\CctvProxyController;
 use App\Http\Controllers\Api\PantauController;
 use App\Http\Controllers\Api\PenangananController;
 use App\Http\Controllers\Api\VerifikasiController;
+use App\Modules\Core\AuthController;
+use Illuminate\Support\Facades\Route;
+
+// Route publik (di luar auth:sanctum agar tag <video> browser dapat memuat stream CCTV)
+Route::get('/pantau/cctv-stream', [PantauController::class, 'streamCctv']);
+Route::get('/cctv/stream', [CctvProxyController::class, 'stream']);
 
 Route::get('/health', fn () => ['status' => 'ok', 'app' => 'FloodSense', 'version' => '0.2-auth']);
 Route::get('/regions', fn () => ['regions' => config('floodsense.regions')]);
