@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:floodsense_app/core/api.dart';
 import 'package:floodsense_app/modules/assistance/lengkapi_profil_page.dart';
 import 'package:floodsense_app/modules/assistance/tugas_relawan_page.dart';
+import 'lokasi_tiruan.dart';
+import 'peta_test.dart' show TileTiruan;
 import 'tugas_relawan_test.dart' show FakeApi, tampil;
+
+Widget halamanTugas(FakeApi api) => TugasRelawanPage(api: api, lokasi: LokasiTiruan.gagal(), tileProvider: TileTiruan());
 
 const peringatan = 'Profil belum lengkap, Anda belum bisa menerima tawaran tugas';
 
@@ -80,7 +84,7 @@ void main() {
   });
 
   testWidgets('kartu peringatan tampil, membuka profil, lalu hilang setelah disimpan', (t) async {
-    await tampil(t, TugasRelawanPage(api: server()));
+    await tampil(t, halamanTugas(server()));
     expect(find.text(peringatan), findsOneWidget);
     await t.tap(find.widgetWithText(FilledButton, 'Lengkapi Profil'));
     await t.pumpAndSettle();
@@ -90,7 +94,7 @@ void main() {
   });
 
   testWidgets('profil lengkap: tanpa peringatan, tombol profil tetap ada', (t) async {
-    await tampil(t, TugasRelawanPage(api: server(awal: profil(keahlian: ['obat'], kecamatan: 'Coblong'))));
+    await tampil(t, halamanTugas(server(awal: profil(keahlian: ['obat'], kecamatan: 'Coblong'))));
     expect(find.text(peringatan), findsNothing);
     await t.tap(find.byTooltip('Profil relawan'));
     await t.pumpAndSettle();

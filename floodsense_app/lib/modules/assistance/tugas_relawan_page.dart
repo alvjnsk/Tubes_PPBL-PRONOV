@@ -12,27 +12,30 @@ class TugasRelawanPage extends StatefulWidget {
   final Api api;
   final LokasiService lokasi;
   final TileProvider? tileProvider;
-  const TugasRelawanPage({super.key, required this.api, LokasiService? lokasi, this.tileProvider}) : lokasi = lokasi ?? const LokasiService();
+  final DateTime Function()? sekarang; // jam tiruan di tes; bawaan: DateTime.now
+  const TugasRelawanPage({super.key, required this.api, LokasiService? lokasi, this.tileProvider, this.sekarang}) : lokasi = lokasi ?? const LokasiService();
   @override State<TugasRelawanPage> createState() => _TugasRelawanPageState();
 }
 
 class _TugasRelawanPageState extends State<TugasRelawanPage> {
-  final form = GlobalKey<FormState>();
-  final lat = TextEditingController(text: '$kotaBandungLat'), lng = TextEditingController(text: '$kotaBandungLng');
   Map<String, dynamic>? ketersediaan;
   List<Map<String, dynamic>> tugas = [];
-  String? errorKet, errorDaftar;
-  bool loading = true, ubahBusy = false, lokasiTerisi = false, profilBelumLengkap = false;
+  String? errorKet, errorDaftar, errorLokasi, sibukLokasi;
+  bool loading = true, profilBelumLengkap = false, otomatisDicoba = false, gpsGagal = false;
+  LatLng? posisiBaru; // titik yang baru disimpan; menang atas data server sampai halaman ditutup
+  DateTime? waktuLokasi;
   final proses = <int>{};
 
   @override void initState() { super.initState(); muat(); }
-  @override void dispose() { lat.dispose(); lng.dispose(); super.dispose(); }
+
+  LatLng? get posisi => posisiBaru ?? titikDari(ketersediaan?['latitude_terkini'], ketersediaan?['longitude_terkini']);
 
   String _pesan(ApiException e) => switch (e.status) { 401 => 'Sesi berakhir. Silakan masuk lagi.', 403 when e.message.isEmpty => 'Akun ini tidak memiliki akses relawan.', _ => e.message };
   void _info(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
   List<Map<String, dynamic>> _baca(Object? d) => [for (final e in (d as List? ?? const [])) Map<String, dynamic>.from(e as Map)];
 
   /// Memuat kartu lokasi dan daftar penugasan; kegagalan salah satunya tidak membatalkan yang lain.
+  /// Pada pemuatan pertama yang berhasil dan status bukan Bertugas, lokasi GPS diperbarui otomatis.
   Future<void> muat() async {
     String? eKet, eDaftar;
     Map<String, dynamic>? ket = ketersediaan;
@@ -52,33 +55,57 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
     setState(() {
       profilBelumLengkap = belumLengkap;
       ketersediaan = ket; tugas = daftar; errorKet = eKet; errorDaftar = eDaftar; loading = false;
-      // Kolom lokasi diisi dari lokasi terakhir di server hanya sekali, supaya isian pengguna tidak tertimpa.
-      if (!lokasiTerisi && ket != null && ket['latitude_terkini'] is num && ket['longitude_terkini'] is num) {
-        lat.text = '${ket['latitude_terkini']}'; lng.text = '${ket['longitude_terkini']}'; lokasiTerisi = true;
-      }
     });
+    if (!otomatisDicoba && ket != null && eKet == null) {
+      otomatisDicoba = true;
+      if (ket['status_ketersediaan'] != 'Bertugas') await perbaruiLokasi();
+    }
   }
 
-  double? _angka(String v) => double.tryParse(v.trim().replaceAll(',', '.'));
-  String? _cekLat(String? v) { final n = _angka(v ?? ''); return n == null ? 'Isi dengan angka' : (n < batasLatMin || n > batasLatMax) ? 'Lokasi di luar Kota Bandung.' : null; }
-  String? _cekLng(String? v) { final n = _angka(v ?? ''); return n == null ? 'Isi dengan angka' : (n < batasLngMin || n > batasLngMax) ? 'Lokasi di luar Kota Bandung.' : null; }
+  static String _pesanGps(LokasiGalat g) => switch (g) {
+        LokasiGalat.izinDitolak => 'Izin lokasi ditolak. Izinkan akses lokasi, atau pilih lokasi di peta.',
+        LokasiGalat.izinDitolakPermanen => 'Izin lokasi ditolak permanen. Aktifkan lewat pengaturan aplikasi, atau pilih lokasi di peta.',
+        LokasiGalat.layananMati => 'GPS mati. Aktifkan GPS, atau pilih lokasi di peta.',
+        LokasiGalat.waktuHabis => 'Lokasi tidak ditemukan tepat waktu. Coba lagi, atau pilih lokasi di peta.',
+        LokasiGalat.tidakDiketahui => 'Tidak dapat mengambil lokasi. Coba lagi, atau pilih lokasi di peta.',
+      };
+
+  /// Ambil GPS lalu simpan. Dipakai saat halaman dibuka dan tombol Perbarui lokasi.
+  Future<void> perbaruiLokasi() async {
+    if (sibukLokasi != null || ketersediaan?['status_ketersediaan'] == 'Bertugas') return;
+    setState(() { sibukLokasi = 'Mengambil lokasi...'; errorLokasi = null; });
+    LokasiHasil hasil;
+    try { hasil = await widget.lokasi.ambilLokasi(); } catch (_) { hasil = const LokasiHasil.gagal(LokasiGalat.tidakDiketahui); }
+    if (!mounted) return;
+    if (!hasil.berhasil) { setState(() { sibukLokasi = null; gpsGagal = true; errorLokasi = _pesanGps(hasil.galat!); }); return; }
+    if (!dalamKotaBandung(hasil.latitude!, hasil.longitude!)) {
+      setState(() { sibukLokasi = null; gpsGagal = true; errorLokasi = 'Lokasi Anda di luar Kota Bandung. Pilih lokasi di peta.'; });
+      return;
+    }
+    await _simpan(hasil.latitude!, hasil.longitude!);
+  }
+
+  Future<void> pilihDiPeta() async {
+    if (sibukLokasi != null) return;
+    final dipilih = await Navigator.push<LatLng>(context, MaterialPageRoute(builder: (_) => PilihLokasiPage(awal: posisi, tileProvider: widget.tileProvider)));
+    if (dipilih != null && mounted) await _simpan(dipilih.latitude, dipilih.longitude);
+  }
 
   // Status diatur sistem (Bertugas saat menerima tugas, Tersedia saat selesai). Menyimpan lokasi
   // mengirim "Tersedia" karena itu syarat agar relawan bisa dicocokkan.
-  Future<void> simpanLokasi() async {
-    if (ubahBusy || !form.currentState!.validate()) return;
-    setState(() => ubahBusy = true);
+  Future<void> _simpan(double la, double lo) async {
+    setState(() { sibukLokasi = 'Menyimpan lokasi...'; errorLokasi = null; });
     try {
-      await widget.api.put('/relawan/ketersediaan', {'status_ketersediaan': 'Tersedia', 'latitude_terkini': _angka(lat.text), 'longitude_terkini': _angka(lng.text)});
+      await widget.api.put('/relawan/ketersediaan', {'status_ketersediaan': 'Tersedia', 'latitude_terkini': la, 'longitude_terkini': lo});
       if (!mounted) return;
-      _info('Lokasi disimpan.');
+      setState(() { posisiBaru = LatLng(la, lo); waktuLokasi = (widget.sekarang ?? DateTime.now)(); gpsGagal = false; });
       await muat();
     } on ApiException catch (e) {
       if (!mounted) return;
-      _info(e.status == 409 ? '${e.message} Muat ulang untuk melihat status terbaru.' : _pesan(e));
+      setState(() => errorLokasi = _pesan(e));
       if (e.status == 409) await muat();
     }
-    if (mounted) setState(() => ubahBusy = false);
+    if (mounted) setState(() => sibukLokasi = null);
   }
 
   Future<void> aksi(Map<String, dynamic> t, String path, String sukses) async {
@@ -118,25 +145,38 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
     FilledButton(onPressed: bukaProfil, child: const Text('Lengkapi Profil')),
   ]));
 
+  Widget petaKecil(LatLng? p) => ClipRRect(borderRadius: BorderRadius.circular(10), child: SizedBox(height: 150, child: IgnorePointer(child: PetaBantuan(
+        key: ValueKey('${p?.latitude},${p?.longitude}'),
+        titik: [if (p != null) TitikPeta(p, 'Posisi Anda', blue, ikon: Icons.person_pin_circle)],
+        pusat: p ?? pusatBandung, zoom: p == null ? 12 : 15, tileProvider: widget.tileProvider,
+      ))));
+
+  String _jam(DateTime w) => '${w.hour.toString().padLeft(2, '0')}.${w.minute.toString().padLeft(2, '0')}';
+
   Widget kartuLokasi() {
     final status = ketersediaan?['status_ketersediaan']?.toString();
     final bertugas = status == 'Bertugas';
     final warna = switch (status) { 'Tersedia' => const Color(0xFF388E3C), 'Bertugas' => const Color(0xFFF57C00), _ => const Color(0xFF66677C) };
-    return Container(margin: const EdgeInsets.only(bottom: 18), padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)), child: Form(key: form, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final p = posisi, sibuk = sibukLokasi != null;
+    return Container(margin: const EdgeInsets.only(bottom: 18), padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [const Expanded(child: Text('Lokasi saya', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))), if (status != null) Lencana(status, warna)]),
       const SizedBox(height: 10),
       if (errorKet != null) Text(errorKet!, style: const TextStyle(color: Color(0xFF9C2424), fontSize: 12))
-      else if (bertugas) const Text('Anda sedang bertugas, jadi lokasi dan status tidak bisa diubah. Status kembali Tersedia otomatis setelah tugas selesai.', style: TextStyle(color: muted, fontSize: 12))
       else ...[
-        TombolLokasiSaya(service: widget.lokasi, onLokasi: (la, lo) => setState(() { lat.text = la.toStringAsFixed(6); lng.text = lo.toStringAsFixed(6); })),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(child: Field(key: const Key('lat'), label: 'Latitude', hint: '-6.9175', icon: Icons.my_location, controller: lat, keyboard: const TextInputType.numberWithOptions(signed: true, decimal: true), validator: _cekLat)), const SizedBox(width: 10),
-          Expanded(child: Field(key: const Key('lng'), label: 'Longitude', hint: '107.6191', icon: Icons.place_outlined, controller: lng, keyboard: const TextInputType.numberWithOptions(signed: true, decimal: true), validator: _cekLng)),
-        ]),
-        const Text('Lokasi dipakai untuk mencocokkan Anda dengan permintaan terdekat.', style: TextStyle(color: muted, fontSize: 11)), const SizedBox(height: 12),
-        FilledButton(onPressed: ubahBusy ? null : simpanLokasi, child: ubahBusy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Simpan lokasi')),
+        if (!bertugas || p != null) ...[petaKecil(p), const SizedBox(height: 10)],
+        if (bertugas) const Text('Anda sedang bertugas, jadi lokasi dan status tidak bisa diubah. Status kembali Tersedia otomatis setelah tugas selesai.', style: TextStyle(color: muted, fontSize: 12))
+        else ...[
+          if (sibuk) Row(children: [const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 8), Text(sibukLokasi!, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))])
+          else if (waktuLokasi != null) Text('Lokasi diperbarui pukul ${_jam(waktuLokasi!)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+          const Padding(padding: EdgeInsets.only(top: 4), child: Text('Lokasi dipakai untuk mencocokkan Anda dengan permintaan terdekat.', style: TextStyle(color: muted, fontSize: 11))),
+        ],
+        if (errorLokasi != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(errorLokasi!, style: const TextStyle(color: Color(0xFF9C2424), fontSize: 12))),
+        if (!bertugas) Padding(padding: const EdgeInsets.only(top: 10), child: Wrap(spacing: 10, runSpacing: 8, children: [
+          OutlinedButton.icon(onPressed: sibuk ? null : perbaruiLokasi, icon: const Icon(Icons.refresh, size: 18), label: const Text('Perbarui lokasi'), style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40))),
+          if (gpsGagal) OutlinedButton.icon(onPressed: sibuk ? null : pilihDiPeta, icon: const Icon(Icons.map_outlined, size: 18), label: const Text('Pilih di peta'), style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40))),
+        ])),
       ],
-    ])));
+    ]));
   }
 
   void lihatPeta(LatLng lokasi, String kode, String? tingkat) {

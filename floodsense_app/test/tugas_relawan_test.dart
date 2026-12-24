@@ -1,9 +1,15 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart' show FlutterMap;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:floodsense_app/core/api.dart';
 import 'package:floodsense_app/core/theme.dart';
+import 'package:floodsense_app/modules/assistance/lokasi_service.dart';
+import 'package:floodsense_app/modules/assistance/peta_bantuan.dart' show PilihLokasiPage;
 import 'package:floodsense_app/modules/assistance/tugas_relawan_page.dart';
 import 'package:floodsense_app/modules/assistance/volunteer_home.dart';
+import 'lokasi_tiruan.dart';
+import 'peta_test.dart' show TileTiruan;
 
 class FakeApi extends Api {
   final List<String> panggilan = [];
@@ -20,7 +26,7 @@ class FakeApi extends Api {
   @override Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) => _jalan('PUT', path, body);
 }
 
-Map<String, dynamic> ket(String status) => {'success': true, 'data': {'status_ketersediaan': status, 'latitude_terkini': null, 'longitude_terkini': null}};
+Map<String, dynamic> ket(String status, {double? lat, double? lng}) => {'success': true, 'data': {'status_ketersediaan': status, 'latitude_terkini': lat, 'longitude_terkini': lng}};
 
 Map<String, dynamic> tugas(int id, String kode, String statusTugas, String statusBantuan) => {
       'id_penugasan': id, 'status_penugasan': statusTugas, 'jarak_km': 1.5, 'skor_kecocokan': 80.0, 'waktu_ditugaskan': '2026-12-15T10:00:00+07:00',
@@ -33,9 +39,12 @@ Map<String, dynamic> tugas(int id, String kode, String statusTugas, String statu
 Map<String, dynamic> daftar(List<Map<String, dynamic>> d) => {'success': true, 'data': d};
 Map<String, dynamic> ok() => {'success': true, 'data': {}};
 
-/// Handler dasar: GET dari peta, aksi POST/PUT lewat [aksi].
-Object Function(String, String, Map<String, dynamic>?) dasar({required Object Function() k, required Object Function() d, Object Function(String, String)? aksi}) =>
-    (m, p, b) => p == '/relawan/ketersediaan' && m == 'GET' ? k() : p == '/penugasan' ? d() : p == '/relawan/profil' && m == 'GET' ? ok() : (aksi?.call(m, p) ?? ok());
+/// Handler dasar: GET dari peta, simpan lokasi (PUT) lewat [simpan], aksi POST lewat [aksi].
+Object Function(String, String, Map<String, dynamic>?) dasar({required Object Function() k, required Object Function() d, Object Function(String, String)? aksi, Object Function(Map<String, dynamic>? body)? simpan}) =>
+    (m, p, b) => p == '/relawan/ketersediaan' && m == 'GET' ? k() : p == '/relawan/ketersediaan' && m == 'PUT' ? (simpan?.call(b) ?? ket('Tersedia')) : p == '/penugasan' ? d() : p == '/relawan/profil' && m == 'GET' ? ok() : (aksi?.call(m, p) ?? ok());
+
+/// Halaman dengan GPS dan tile tiruan; lokasi bawaan berhasil di (-6.95, 107.65).
+Widget halaman(FakeApi api, {LokasiService? lokasi, DateTime Function()? jam}) => TugasRelawanPage(api: api, lokasi: lokasi ?? LokasiTiruan.sukses(), tileProvider: TileTiruan(), sekarang: jam);
 
 Future<void> tampil(WidgetTester t, Widget w) async {
   t.view.physicalSize = const Size(1200, 4000);
@@ -51,82 +60,171 @@ Finder dalam(int id, String teks) => find.descendant(of: find.byKey(Key('tugas-$
 
 void main() {
   testWidgets('beranda relawan: tombol Tugas Relawan membuka layar', (t) async {
+    // VolunteerHome tidak menerima tile tiruan; di tes, tile OSM selalu gagal dan dilaporkan sebagai galat.
+    final semula = FlutterError.onError;
+    FlutterError.onError = (d) { if (!'${d.exception}'.contains('tile.openstreetmap.org')) semula?.call(d); };
+    addTearDown(() => FlutterError.onError = semula);
     final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]));
     await tampil(t, VolunteerHome(user: const {'name': 'R', 'role': 'relawan'}, onLogout: () async {}, api: api));
     await t.tap(find.text('Tugas Relawan'));
-    await t.pumpAndSettle();
+    // Tile OSM yang gagal terus meminta frame, jadi pumpAndSettle tidak pernah selesai di sini.
+    for (var i = 0; i < 5; i++) { await t.pump(const Duration(milliseconds: 300)); }
     expect(find.text('Belum ada penugasan'), findsOneWidget);
   });
 
-  testWidgets('kartu Lokasi saya: status, lokasi awal Bandung, tanpa tombol ketersediaan', (t) async {
-    final api = FakeApi()..handler = dasar(k: () => ket('Tidak Tersedia'), d: () => daftar([]));
-    await tampil(t, TugasRelawanPage(api: api));
+  final jam0905 = DateTime(2026, 12, 24, 9, 5);
+  Finder tombol(String teks) => find.ancestor(of: find.text(teks), matching: find.bySubtype<ButtonStyleButton>());
+  List<String> puts(FakeApi api) => api.panggilan.where((e) => e.startsWith('PUT')).toList();
+  Map<String, dynamic>? putTerakhir(FakeApi api) => api.bodies[api.panggilan.lastIndexOf('PUT /relawan/ketersediaan')];
+
+  testWidgets('kartu Lokasi saya: peta kecil, teks bantuan, tanpa koordinat dan tombol lama', (t) async {
+    final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]));
+    await tampil(t, halaman(api, jam: () => jam0905));
     expect(find.text('Lokasi saya'), findsOneWidget);
+    expect(find.byType(FlutterMap), findsOneWidget);
     expect(find.text('Lokasi dipakai untuk mencocokkan Anda dengan permintaan terdekat.'), findsOneWidget);
-    expect(find.text('Tidak Tersedia'), findsOneWidget); // hanya lencana status
-    expect(find.widgetWithText(OutlinedButton, 'Tidak Tersedia'), findsNothing);
-    expect(find.widgetWithText(FilledButton, 'Tersedia'), findsNothing);
-    expect(find.text('Gunakan lokasi saya'), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Simpan lokasi'), findsOneWidget);
-    String nilai(String k) => t.widget<TextFormField>(find.descendant(of: find.byKey(Key(k)), matching: find.byType(TextFormField))).controller!.text;
-    expect(nilai('lat'), '-6.9175');
-    expect(nilai('lng'), '107.6191');
+    expect(find.text('Perbarui lokasi'), findsOneWidget);
+    for (final lama in ['Gunakan lokasi saya', 'Simpan lokasi', 'Latitude', 'Longitude']) { expect(find.text(lama), findsNothing); }
+    expect(find.byType(TextFormField), findsNothing);
+    expect(find.textContaining('-6.95'), findsNothing);
+    expect(find.textContaining('107.65'), findsNothing);
+    expect(find.text('Pilih di peta'), findsNothing); // hanya muncul jika GPS gagal
   });
 
-  testWidgets('Simpan lokasi: PUT Tersedia dengan koordinat isian lalu muat ulang', (t) async {
-    var status = 'Tidak Tersedia';
-    final api = FakeApi()..handler = dasar(k: () => ket(status), d: () => daftar([]), aksi: (m, p) { status = 'Tersedia'; return ket('Tersedia'); });
-    await tampil(t, TugasRelawanPage(api: api));
-    await t.enterText(find.byKey(const Key('lat')), '-6,93');
-    await t.enterText(find.byKey(const Key('lng')), '107.65');
-    await t.tap(find.text('Simpan lokasi'));
+  testWidgets('dibuka saat Tersedia: GPS diambil dan disimpan otomatis, jam tampil', (t) async {
+    final lokasi = LokasiTiruan.sukses(-6.95, 107.65);
+    final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]));
+    await tampil(t, halaman(api, lokasi: lokasi, jam: () => jam0905));
+    expect(lokasi.dipanggil, 1);
+    expect(puts(api), ['PUT /relawan/ketersediaan']);
+    expect(putTerakhir(api), {'status_ketersediaan': 'Tersedia', 'latitude_terkini': -6.95, 'longitude_terkini': 107.65});
+    expect(find.text('Lokasi diperbarui pukul 09.05'), findsOneWidget);
+    // Muat ulang tidak mengulang pengambilan lokasi otomatis.
+    await t.tap(find.byTooltip('Muat ulang'));
     await t.pumpAndSettle();
-    final i = api.panggilan.indexOf('PUT /relawan/ketersediaan');
-    expect(i, greaterThan(-1));
-    expect(api.bodies[i], {'status_ketersediaan': 'Tersedia', 'latitude_terkini': -6.93, 'longitude_terkini': 107.65});
-    expect(find.text('Lokasi disimpan.'), findsOneWidget);
-    expect(api.panggilan.where((e) => e == 'GET /relawan/ketersediaan').length, 2);
+    expect(lokasi.dipanggil, 1);
+    expect(puts(api).length, 1);
   });
 
-  testWidgets('lokasi di luar kota ditolak validasi tanpa request PUT', (t) async {
+  testWidgets('dibuka saat Tidak Tersedia: lokasi disimpan sebagai Tersedia', (t) async {
     final api = FakeApi()..handler = dasar(k: () => ket('Tidak Tersedia'), d: () => daftar([]));
-    await tampil(t, TugasRelawanPage(api: api));
-    await t.enterText(find.byKey(const Key('lat')), '-5.0');
-    await t.tap(find.text('Simpan lokasi'));
-    await t.pump();
-    expect(find.text('Lokasi di luar Kota Bandung.'), findsOneWidget);
-    expect(api.panggilan.where((e) => e.startsWith('PUT')), isEmpty);
+    await tampil(t, halaman(api));
+    expect(putTerakhir(api)!['status_ketersediaan'], 'Tersedia');
   });
 
-  testWidgets('status Bertugas: lokasi terkunci dengan penjelasan', (t) async {
+  testWidgets('dibuka saat Bertugas: tidak ada GPS dan tidak ada simpan otomatis; peta dan penjelasan tampil', (t) async {
+    final lokasi = LokasiTiruan.sukses();
+    final api = FakeApi()..handler = dasar(k: () => ket('Bertugas', lat: -6.93, lng: 107.64), d: () => daftar([]));
+    await tampil(t, halaman(api, lokasi: lokasi));
+    expect(lokasi.dipanggil, 0);
+    expect(puts(api), isEmpty);
+    expect(find.textContaining('sedang bertugas, jadi'), findsOneWidget);
+    expect(find.byType(FlutterMap), findsOneWidget); // lokasi terakhir dari server
+    expect(find.text('Perbarui lokasi'), findsNothing);
+    expect(find.text('Pilih di peta'), findsNothing);
+    expect(find.textContaining('Lokasi diperbarui pukul'), findsNothing);
+  });
+
+  testWidgets('Bertugas tanpa lokasi tersimpan: tanpa peta', (t) async {
     final api = FakeApi()..handler = dasar(k: () => ket('Bertugas'), d: () => daftar([]));
-    await tampil(t, TugasRelawanPage(api: api));
-    expect(find.textContaining('sedang bertugas'), findsOneWidget);
-    expect(find.text('Simpan lokasi'), findsNothing);
-    expect(find.text('Gunakan lokasi saya'), findsNothing);
-    expect(find.byKey(const Key('lat')), findsNothing);
-    expect(find.byKey(const Key('lng')), findsNothing);
-  });
-
-  testWidgets('409 saat menyimpan lokasi: pesan jelas, dimuat ulang, terkunci', (t) async {
-    var status = 'Tersedia';
-    final api = FakeApi()..handler = dasar(k: () => ket(status), d: () => daftar([]), aksi: (m, p) { status = 'Bertugas'; return const ApiException('Relawan sedang bertugas.', 409); });
-    await tampil(t, TugasRelawanPage(api: api));
-    await t.tap(find.text('Simpan lokasi'));
-    await t.pumpAndSettle();
-    expect(find.textContaining('Relawan sedang bertugas.'), findsOneWidget);
-    expect(find.text('Simpan lokasi'), findsNothing);
+    await tampil(t, halaman(api));
+    expect(find.byType(FlutterMap), findsNothing);
     expect(find.textContaining('sedang bertugas, jadi'), findsOneWidget);
   });
 
-  testWidgets('422 saat menyimpan lokasi menampilkan pesan API, tombol aktif lagi', (t) async {
-    final api = FakeApi()..handler = dasar(k: () => ket('Tidak Tersedia'), d: () => daftar([]), aksi: (m, p) => const ApiException('Lokasi di luar Kota Bandung.', 422));
-    await tampil(t, TugasRelawanPage(api: api));
-    await t.tap(find.text('Simpan lokasi'));
+  testWidgets('Perbarui lokasi: loading selama proses lalu simpan titik baru', (t) async {
+    var jam = jam0905;
+    final kedua = Completer<LokasiHasil>();
+    var n = 0;
+    final lokasi = LokasiTiruan(() { n++; return n == 1 ? Future.value(const LokasiHasil.sukses(-6.95, 107.65)) : kedua.future; });
+    final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]));
+    await tampil(t, halaman(api, lokasi: lokasi, jam: () => jam));
+    expect(find.text('Lokasi diperbarui pukul 09.05'), findsOneWidget);
+
+    await t.tap(find.text('Perbarui lokasi'));
+    await t.pump();
+    expect(find.text('Mengambil lokasi...'), findsOneWidget);
+    expect(t.widget<ButtonStyleButton>(tombol('Perbarui lokasi')).onPressed, isNull);
+    await t.tap(find.text('Perbarui lokasi'), warnIfMissed: false);
+    await t.pump();
+    expect(lokasi.dipanggil, 2);
+
+    jam = DateTime(2026, 12, 24, 9, 20);
+    kedua.complete(const LokasiHasil.sukses(-6.96, 107.66));
     await t.pumpAndSettle();
+    expect(putTerakhir(api), {'status_ketersediaan': 'Tersedia', 'latitude_terkini': -6.96, 'longitude_terkini': 107.66});
+    expect(puts(api).length, 2);
+    expect(find.text('Lokasi diperbarui pukul 09.20'), findsOneWidget);
+    expect(find.text('Mengambil lokasi...'), findsNothing);
+    expect(t.widget<ButtonStyleButton>(tombol('Perbarui lokasi')).onPressed, isNotNull);
+  });
+
+  testWidgets('izin ditolak: pesan jelas, tidak disimpan; Pilih di peta menyimpan titik pilihan', (t) async {
+    final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]));
+    await tampil(t, halaman(api, lokasi: LokasiTiruan.gagal(LokasiGalat.izinDitolak), jam: () => jam0905));
+    expect(find.textContaining('Izin lokasi ditolak.'), findsOneWidget);
+    expect(find.textContaining('pilih lokasi di peta'), findsOneWidget);
+    expect(puts(api), isEmpty);
+    expect(find.textContaining('Lokasi diperbarui pukul'), findsNothing);
+
+    await t.tap(find.text('Pilih di peta'));
+    await t.pumpAndSettle();
+    expect(find.text('Pilih di Peta'), findsOneWidget);
+    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Pakai lokasi ini')).onPressed, isNull); // belum ada titik
+    await t.tapAt(t.getCenter(find.descendant(of: find.byType(PilihLokasiPage), matching: find.byType(FlutterMap))));
+    await t.pump(const Duration(milliseconds: 400)); // flutter_map menunggu jeda double-tap
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('Pakai lokasi ini'));
+    await t.pumpAndSettle();
+
+    final body = putTerakhir(api)!;
+    expect(body['status_ketersediaan'], 'Tersedia');
+    expect(body['latitude_terkini'] as double, closeTo(-6.9175, 0.01));
+    expect(body['longitude_terkini'] as double, closeTo(107.6191, 0.01));
+    expect(find.text('Lokasi diperbarui pukul 09.05'), findsOneWidget);
+    expect(find.textContaining('Izin lokasi ditolak.'), findsNothing);
+    expect(find.text('Pilih di peta'), findsNothing);
+  });
+
+  for (final e in {LokasiGalat.izinDitolakPermanen: 'ditolak permanen', LokasiGalat.layananMati: 'GPS mati', LokasiGalat.waktuHabis: 'tepat waktu', LokasiGalat.tidakDiketahui: 'Tidak dapat mengambil lokasi'}.entries) {
+    testWidgets('GPS gagal (${e.key.name}): pesan khusus, tidak disimpan, Pilih di peta tersedia', (t) async {
+      final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]));
+      await tampil(t, halaman(api, lokasi: LokasiTiruan.gagal(e.key)));
+      expect(find.textContaining(e.value), findsOneWidget);
+      expect(puts(api), isEmpty);
+      expect(find.text('Pilih di peta'), findsOneWidget);
+    });
+  }
+
+  testWidgets('lokasi GPS di luar Kota Bandung tidak disimpan; Pilih di peta tersedia', (t) async {
+    final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]));
+    await tampil(t, halaman(api, lokasi: LokasiTiruan.sukses(-6.2, 106.8)));
+    expect(find.textContaining('di luar Kota Bandung'), findsOneWidget);
+    expect(puts(api), isEmpty);
+    expect(find.text('Pilih di peta'), findsOneWidget);
+  });
+
+  testWidgets('error API saat menyimpan tampil di kartu dan Perbarui lokasi bisa diulang', (t) async {
+    var gagal = true;
+    final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]), simpan: (b) => gagal ? const ApiException('Lokasi di luar Kota Bandung.', 422) : ket('Tersedia'));
+    await tampil(t, halaman(api, jam: () => jam0905));
     expect(find.text('Lokasi di luar Kota Bandung.'), findsOneWidget);
-    expect(find.text('Lokasi disimpan.'), findsNothing);
-    expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Simpan lokasi')).onPressed, isNotNull);
+    expect(find.textContaining('Lokasi diperbarui pukul'), findsNothing);
+    expect(t.widget<ButtonStyleButton>(tombol('Perbarui lokasi')).onPressed, isNotNull);
+    gagal = false;
+    await t.tap(find.text('Perbarui lokasi'));
+    await t.pumpAndSettle();
+    expect(find.text('Lokasi di luar Kota Bandung.'), findsNothing);
+    expect(find.text('Lokasi diperbarui pukul 09.05'), findsOneWidget);
+  });
+
+  testWidgets('409 saat menyimpan: pesan API tampil, status dimuat ulang dan terkunci', (t) async {
+    var status = 'Tersedia';
+    final api = FakeApi()..handler = dasar(k: () => ket(status), d: () => daftar([]), simpan: (b) { status = 'Bertugas'; return const ApiException('Relawan sedang bertugas.', 409); });
+    await tampil(t, halaman(api));
+    expect(find.textContaining('Relawan sedang bertugas.'), findsOneWidget);
+    expect(find.text('Perbarui lokasi'), findsNothing);
+    expect(find.textContaining('sedang bertugas, jadi'), findsOneWidget);
   });
 
   testWidgets('daftar penugasan tampil dengan aksi sesuai status', (t) async {
@@ -135,7 +233,7 @@ void main() {
       tugas(2, 'FS-2612-0002', 'Diterima', 'Relawan Ditemukan'),
       tugas(3, 'FS-2612-0003', 'Diterima', 'Dalam Perjalanan'),
     ]));
-    await tampil(t, TugasRelawanPage(api: api));
+    await tampil(t, halaman(api));
     expect(find.text('Darurat · skor 77'), findsNWidgets(3));
     expect(find.text('Jarak 1,5 km'), findsNWidgets(3));
     expect(find.text('Evakuasi, Obat-obatan'), findsNWidgets(3));
@@ -152,14 +250,14 @@ void main() {
 
   testWidgets('daftar kosong', (t) async {
     final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => daftar([]));
-    await tampil(t, TugasRelawanPage(api: api));
+    await tampil(t, halaman(api));
     expect(find.text('Belum ada penugasan'), findsOneWidget);
   });
 
   testWidgets('error daftar lalu coba lagi', (t) async {
     var gagal = true;
     final api = FakeApi()..handler = dasar(k: () => ket('Tersedia'), d: () => gagal ? const ApiException('Tidak dapat terhubung ke server.') : daftar([tugas(1, 'FS-2612-0001', 'Menunggu Respons', 'Permintaan Diterima')]));
-    await tampil(t, TugasRelawanPage(api: api));
+    await tampil(t, halaman(api));
     expect(find.text('Tidak dapat terhubung ke server.'), findsOneWidget);
     gagal = false;
     await t.tap(find.text('Coba lagi'));
@@ -173,7 +271,7 @@ void main() {
       k: () => ket('Tersedia'),
       d: () => daftar([tugas(1, 'FS-2612-0001', diterima ? 'Diterima' : 'Menunggu Respons', diterima ? 'Relawan Ditemukan' : 'Permintaan Diterima')]),
       aksi: (m, p) { diterima = true; return ok(); });
-    await tampil(t, TugasRelawanPage(api: api));
+    await tampil(t, halaman(api));
     await t.tap(dalam(1, 'Terima'));
     await t.pumpAndSettle();
     expect(api.panggilan, contains('POST /penugasan/1/terima'));
@@ -187,7 +285,7 @@ void main() {
       k: () => ket('Tersedia'),
       d: () => daftar(ditolak ? [] : [tugas(1, 'FS-2612-0001', 'Menunggu Respons', 'Permintaan Diterima')]),
       aksi: (m, p) { ditolak = true; return ok(); });
-    await tampil(t, TugasRelawanPage(api: api));
+    await tampil(t, halaman(api));
     await t.tap(dalam(1, 'Tolak'));
     await t.pumpAndSettle();
     expect(find.text('Tolak penugasan?'), findsOneWidget);
@@ -208,7 +306,7 @@ void main() {
       k: () => ket(tahap == 2 ? 'Tersedia' : 'Bertugas'),
       d: () => daftar(tahap == 2 ? [] : [tugas(1, 'FS-2612-0001', 'Diterima', tahap == 0 ? 'Relawan Ditemukan' : 'Dalam Perjalanan')]),
       aksi: (m, p) { tahap++; return ok(); });
-    await tampil(t, TugasRelawanPage(api: api));
+    await tampil(t, halaman(api));
     await t.tap(dalam(1, 'Berangkat'));
     await t.pumpAndSettle();
     expect(api.panggilan, contains('POST /penugasan/1/berangkat'));
@@ -224,7 +322,7 @@ void main() {
       k: () => ket('Tersedia'),
       d: () => daftar(basi ? [tugas(1, 'FS-2612-0001', 'Menunggu Respons', 'Permintaan Diterima')] : []),
       aksi: (m, p) { basi = false; return const ApiException('Penugasan tidak dapat diterima.', 409); });
-    await tampil(t, TugasRelawanPage(api: api));
+    await tampil(t, halaman(api));
     await t.tap(dalam(1, 'Terima'));
     await t.pumpAndSettle();
     expect(find.textContaining('Penugasan tidak dapat diterima.'), findsOneWidget);

@@ -5,7 +5,6 @@ import 'package:floodsense_app/core/api.dart';
 import 'package:floodsense_app/core/theme.dart';
 import 'package:floodsense_app/modules/assistance/ajukan_permintaan_page.dart';
 import 'package:floodsense_app/modules/assistance/lokasi_service.dart';
-import 'package:floodsense_app/modules/assistance/tugas_relawan_page.dart';
 
 class FakeApi extends Api {
   @override
@@ -34,7 +33,6 @@ String nilai(WidgetTester t, String k) => t.widget<TextFormField>(find.descendan
 
 final layar = <String, Widget Function(LokasiService)>{
   'Ajukan Permintaan': (l) => AjukanPermintaanPage(api: FakeApi(), lokasi: l),
-  'Tugas Relawan': (l) => TugasRelawanPage(api: FakeApi(), lokasi: l),
 };
 
 void main() {
