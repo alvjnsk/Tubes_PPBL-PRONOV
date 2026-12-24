@@ -66,6 +66,26 @@ class ProfilRelawanTest extends TestCase
         $this->assertSame($user->id, (new MatchingService)->cari($p)->first()['profil']->id_user);
     }
 
+    public function test_relawan_tanpa_profil_lengkap_tetap_bisa_dicocokkan_sebagai_cadangan(): void
+    {
+        $user = $this->relawanBaru();
+        $this->putJson('/api/relawan/ketersediaan', [
+            'status_ketersediaan' => 'Tersedia', 'latitude_terkini' => -6.9175, 'longitude_terkini' => 107.6191,
+        ])->assertOk();
+        $this->getJson('/api/relawan/profil')->assertJsonPath('data.profil_lengkap', false);
+        $p = new PermintaanBantuan(['kategori_bantuan' => 'makanan', 'latitude' => -6.9175, 'longitude' => 107.6191]);
+        $p->id_bantuan = 9999;
+        $service = new MatchingService;
+        $ids = fn () => $service->cari($p)->map(fn ($k) => $k['profil']->id_user)->all();
+
+        // Selama masih ada relawan yang cocok di data uji, relawan tanpa keahlian tidak dipilih.
+        $this->assertNotContains($user->id, $ids());
+
+        // Tanpa relawan lain, dia dipilih meski keahlian dan kecamatan kosong.
+        ProfilRelawan::where('id_user', '!=', $user->id)->update(['status_ketersediaan' => ProfilRelawan::TIDAK_TERSEDIA]);
+        $this->assertSame([$user->id], $ids());
+    }
+
     public function test_role_bukan_relawan_ditolak(): void
     {
         Sanctum::actingAs(User::where('email', 'warga1@floodsense.test')->sole());

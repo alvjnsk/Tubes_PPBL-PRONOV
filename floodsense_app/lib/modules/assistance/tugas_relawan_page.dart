@@ -140,7 +140,7 @@ class _TugasRelawanPageState extends State<TugasRelawanPage> {
   }
 
   Widget kartuProfil() => Container(key: const Key('peringatan-profil'), margin: const EdgeInsets.only(bottom: 14), padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFFFFF4DB), borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-    const BarisIkon(Icons.warning_amber_outlined, 'Profil belum lengkap, Anda belum bisa menerima tawaran tugas'),
+    const BarisIkon(Icons.warning_amber_outlined, 'Lengkapi keahlian agar Anda diprioritaskan untuk permintaan yang sesuai.'),
     const SizedBox(height: 6),
     FilledButton(onPressed: bukaProfil, child: const Text('Lengkapi Profil')),
   ]));

@@ -9,7 +9,7 @@ import 'tugas_relawan_test.dart' show FakeApi, tampil;
 
 Widget halamanTugas(FakeApi api) => TugasRelawanPage(api: api, lokasi: LokasiTiruan.gagal(), tileProvider: TileTiruan());
 
-const peringatan = 'Profil belum lengkap, Anda belum bisa menerima tawaran tugas';
+const peringatan = 'Lengkapi keahlian agar Anda diprioritaskan untuk permintaan yang sesuai.';
 
 Map<String, dynamic> profil({List<String> keahlian = const [], String? kecamatan}) => {
       'success': true,
