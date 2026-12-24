@@ -13,12 +13,14 @@ class ApiException implements Exception {
 class Api {
   static const base = String.fromEnvironment('API_URL', defaultValue: 'http://127.0.0.1:8000/api');
   String? token;
-  Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body}) async {
+  Future<Map<String, dynamic>> request(String path, {Map<String, dynamic>? body}) => _kirim(path, body, body == null ? 'GET' : 'POST');
+  Future<Map<String, dynamic>> put(String path, Map<String, dynamic> body) => _kirim(path, body, 'PUT');
+  Future<Map<String, dynamic>> _kirim(String path, Map<String, dynamic>? body, String method) async {
     final headers = {'Accept': 'application/json', 'Content-Type': 'application/json', if (token != null) 'Authorization': 'Bearer $token'};
     final uri = Uri.parse('$base$path');
     http.Response response;
     try {
-      response = await (body == null ? http.get(uri, headers: headers) : http.post(uri, headers: headers, body: jsonEncode(body))).timeout(const Duration(seconds: 15));
+      response = await (method == 'PUT' ? http.put(uri, headers: headers, body: jsonEncode(body)) : body == null ? http.get(uri, headers: headers) : http.post(uri, headers: headers, body: jsonEncode(body))).timeout(const Duration(seconds: 15));
     } on TimeoutException {
       throw const ApiException('Server tidak merespons. Coba lagi.');
     } on Exception {
