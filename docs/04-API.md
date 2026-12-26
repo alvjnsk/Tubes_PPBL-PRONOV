@@ -291,7 +291,7 @@ Error:
   "profil_lengkap": true } }
 ```
 
-`profil_lengkap` bernilai `true` jika keahlian dan kecamatan terisi (lokasi tidak dihitung). Relawan tanpa profil mendapat `keahlian: []`, `kecamatan: null`, `profil_lengkap: false`.
+`profil_lengkap` bernilai `true` jika keahlian dan kecamatan terisi (lokasi tidak dihitung). Penanda ini hanya untuk mengingatkan relawan di aplikasi; relawan dengan profil belum lengkap tetap bisa ditawari tugas (lihat "Pencocokan relawan"). Relawan tanpa profil mendapat `keahlian: []`, `kecamatan: null`, `profil_lengkap: false`.
 
 ### PUT /relawan/profil (Relawan)
 
@@ -317,17 +317,29 @@ Error: **422** validasi, contoh: `{ "success": false, "message": "Data tidak val
 
 ## Pencocokan relawan
 
-Dijalankan setelah verifikasi admin, setelah relawan menolak, dan oleh scheduler tiap 5 menit untuk permintaan `Permintaan Diterima` yang tidak punya penugasan aktif.
+Dijalankan setelah verifikasi admin, setelah relawan menolak, dan oleh scheduler tiap 5 menit untuk permintaan `Permintaan Diterima` yang tidak punya penugasan aktif. Pencocokan menolak membuat tawaran untuk permintaan yang statusnya bukan `Permintaan Diterima` (misalnya `Menunggu Verifikasi`).
 
-Syarat kandidat:
+**Syarat kandidat** (semuanya wajib):
 
 - status `Tersedia`;
-- profil lengkap: keahlian, kecamatan, dan lokasi (lintang dan bujur) terisi;
-- keahlian memuat **kebutuhan utama**, yaitu kategori bernilai tertinggi (penyelamatan > evakuasi > obat > air\_bersih > makanan);
+- lokasi terkini (lintang dan bujur) terisi;
 - tidak punya penugasan `Menunggu Respons` atau `Diterima`;
 - belum pernah ditawari permintaan yang sama.
 
-Jarak dihitung dengan rumus Haversine (garis lurus). Sistem mencari dalam radius 5 km; jika kosong, diperluas satu kali ke 10 km. Skor kecocokan = 100 × (0,5 × kategori dikuasai / kategori diminta + 0,5 × (1 − jarak / radius)). Hanya satu relawan terbaik yang ditawari pada satu waktu (seri: jarak terdekat, lalu id terkecil).
+Keahlian dan kecamatan **bukan syarat**. Kecamatan tidak dipakai dalam pencocokan; jarak dihitung dari koordinat.
+
+**Keahlian adalah prioritas.** Kebutuhan utama permintaan adalah kategori bernilai tertinggi (penyelamatan > evakuasi > obat > air\_bersih > makanan). Tingkat dicoba berurutan dan pencarian berhenti di tingkat pertama yang ada kandidatnya:
+
+| Tingkat | Kandidat | Jarak maksimum |
+| --- | --- | --- |
+| 1 | keahlian memuat kebutuhan utama | 5 km |
+| 2 | keahlian memuat kebutuhan utama | 10 km |
+| 3 | relawan mana pun (keahlian cocok atau tidak, termasuk kosong) | 5 km |
+| 4 | relawan mana pun | 10 km |
+
+Jadi relawan yang cocok di 7 km didahulukan daripada relawan tanpa keahlian di 1 km. Relawan yang cocok di dalam 10 km tidak pernah kalah dari yang tidak cocok.
+
+Jarak dihitung dengan rumus Haversine (garis lurus). Di dalam satu tingkat, urutannya berdasarkan skor kecocokan = 100 × (0,5 × kategori dikuasai / kategori diminta + 0,5 × (1 − jarak / radius tingkat itu)). Hanya satu relawan terbaik yang ditawari pada satu waktu (seri: jarak terdekat, lalu id terkecil). Di tingkat 3 dan 4 kategori yang dikuasai tetap menambah skor, jadi relawan yang menguasai kategori tambahan bisa mengalahkan yang sedikit lebih dekat.
 
 Tawaran berlaku `FS_TAWARAN_BATAS_MENIT` menit (bawaan 5). Radius diatur dengan `FS_MATCHING_RADIUS_KM` dan `FS_MATCHING_RADIUS_MAKS_KM`. Scheduler dijalankan dengan `php artisan schedule:work`.
 

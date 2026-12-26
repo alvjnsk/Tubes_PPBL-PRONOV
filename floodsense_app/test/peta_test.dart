@@ -8,6 +8,7 @@ import 'package:floodsense_app/core/theme.dart';
 import 'package:floodsense_app/modules/assistance/ajukan_permintaan_page.dart';
 import 'package:floodsense_app/modules/assistance/antrean_verifikasi_page.dart';
 import 'package:floodsense_app/modules/assistance/tugas_relawan_page.dart';
+import 'lokasi_tiruan.dart';
 
 // Tile tiruan: gambar 1x1 dari memori, tanpa jaringan.
 final _png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
@@ -122,7 +123,7 @@ void main() {
     FakeApi api(Map<String, dynamic> ket, Map<String, dynamic> extra) => FakeApi((p) => p == '/relawan/ketersediaan' ? {'success': true, 'data': ket} : {'success': true, 'data': [tugas(extra)]});
 
     testWidgets('peta berisi permintaan dan posisi relawan bila ada', (t) async {
-      await tampil(t, TugasRelawanPage(api: api({'status_ketersediaan': 'Tersedia', 'latitude_terkini': -6.9, 'longitude_terkini': 107.6}, {'latitude': -6.92, 'longitude': 107.63}), tileProvider: TileTiruan()));
+      await tampil(t, TugasRelawanPage(lokasi: LokasiTiruan.gagal(), api: api({'status_ketersediaan': 'Tersedia', 'latitude_terkini': -6.9, 'longitude_terkini': 107.6}, {'latitude': -6.92, 'longitude': 107.63}), tileProvider: TileTiruan()));
       await t.ensureVisible(find.text('Lihat di peta'));
       await t.tap(find.text('Lihat di peta'));
       await t.pumpAndSettle();
@@ -132,7 +133,7 @@ void main() {
     });
 
     testWidgets('tanpa posisi relawan hanya ada marker permintaan', (t) async {
-      await tampil(t, TugasRelawanPage(api: api({'status_ketersediaan': 'Tersedia', 'latitude_terkini': null, 'longitude_terkini': null}, {'latitude': -6.92, 'longitude': 107.63}), tileProvider: TileTiruan()));
+      await tampil(t, TugasRelawanPage(lokasi: LokasiTiruan.gagal(), api: api({'status_ketersediaan': 'Tersedia', 'latitude_terkini': null, 'longitude_terkini': null}, {'latitude': -6.92, 'longitude': 107.63}), tileProvider: TileTiruan()));
       await t.ensureVisible(find.text('Lihat di peta'));
       await t.tap(find.text('Lihat di peta'));
       await t.pumpAndSettle();
@@ -140,7 +141,7 @@ void main() {
     });
 
     testWidgets('tombol disembunyikan bila permintaan tanpa koordinat', (t) async {
-      await tampil(t, TugasRelawanPage(api: api({'status_ketersediaan': 'Tersedia'}, {'latitude': null, 'longitude': null}), tileProvider: TileTiruan()));
+      await tampil(t, TugasRelawanPage(lokasi: LokasiTiruan.gagal(), api: api({'status_ketersediaan': 'Tersedia'}, {'latitude': null, 'longitude': null}), tileProvider: TileTiruan()));
       expect(find.text('Lihat di peta'), findsNothing);
     });
   });

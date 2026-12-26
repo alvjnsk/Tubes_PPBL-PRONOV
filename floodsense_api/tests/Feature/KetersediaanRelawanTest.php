@@ -73,7 +73,7 @@ class KetersediaanRelawanTest extends TestCase
         $profil = ProfilRelawan::where('id_user', $user->id)->sole();
         $this->assertSame(['Tersedia', -6.9387, 107.6935], [$profil->status_ketersediaan, $profil->latitude_terkini, $profil->longitude_terkini]);
 
-        // Profil otomatis belum berisi keahlian dan kecamatan, jadi belum dipilih matching.
+        // Profil otomatis belum berisi keahlian: hanya cadangan, jadi kalah dari relawan yang cocok di data uji.
         $this->assertCount(0, (new MatchingService)->cari($this->permintaan())->filter(fn ($k) => $k['profil']->id_user === $user->id));
     }
 
