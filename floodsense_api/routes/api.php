@@ -6,7 +6,6 @@ use App\Modules\Assistance\ProfilRelawanController;
 use App\Modules\Core\AuthController;
 use App\Http\Controllers\Api\PantauController;
 use App\Http\Controllers\Api\PenangananController;
-use App\Http\Controllers\Api\VerifikasiController;
 use Illuminate\Support\Facades\Route;
 Route::get('/health',fn()=>['status'=>'ok','app'=>'FloodSense','version'=>'0.2-auth']);
 Route::get('/regions',fn()=>['regions'=>config('floodsense.regions')]);
@@ -45,18 +44,14 @@ Route::middleware(['auth:sanctum','role:relawan'])->group(function(){
 });
 
 
-// Modul pemantauan, laporan warga, dan penanganan Alvin.
+// Alvin: pemantauan & penanganan. Pelaporan dan peringatan dini milik Calista.
 Route::middleware(['auth:sanctum', 'role:admin,warga'])->group(function () {
     Route::get('/pantau', [PantauController::class, 'index']);
-    Route::get('/verifikasi', [VerifikasiController::class, 'index']);
-});
-Route::middleware(['auth:sanctum', 'role:warga'])->group(function () {
-    Route::post('/verifikasi', [VerifikasiController::class, 'store']);
 });
 Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
-    Route::post('/pantau/peringatan-dini', [PantauController::class, 'kirimPeringatan']);
-    Route::post('/verifikasi/{id}/verify', [VerifikasiController::class, 'verify'])->whereNumber('id');
-    Route::delete('/verifikasi/{id}', [VerifikasiController::class, 'destroy'])->whereNumber('id');
     Route::get('/penanganan', [PenangananController::class, 'index']);
     Route::post('/penanganan', [PenangananController::class, 'store']);
 });
+
+// Calista: satu sumber pelaporan warga, verifikasi, dan peringatan dini.
+require __DIR__.'/early_warning.php';

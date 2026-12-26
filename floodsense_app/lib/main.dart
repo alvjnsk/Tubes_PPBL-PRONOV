@@ -6,7 +6,6 @@ import 'modules/auth/auth_page.dart';
 import 'modules/early_warning/citizen_home.dart';
 import 'modules/command_center/admin_home.dart';
 import 'modules/command_center/cubit/dashboard_cubit.dart';
-import 'modules/command_center/cubit/verifikasi_cubit.dart';
 import 'modules/command_center/cubit/penanganan_cubit.dart';
 import 'modules/assistance/volunteer_home.dart';
 
@@ -88,9 +87,6 @@ class _SessionGateState extends State<SessionGate> {
         BlocProvider(
           create: (_) => DashboardCubit(api: api)
             ..loadDashboard(u['region']?.toString()),
-        ),
-        BlocProvider(
-          create: (_) => VerifikasiCubit(api: api)..loadReports(),
         ),
         if (role == 'admin') BlocProvider(
           create: (_) => PenangananCubit(api: api)..loadPenanganan(),

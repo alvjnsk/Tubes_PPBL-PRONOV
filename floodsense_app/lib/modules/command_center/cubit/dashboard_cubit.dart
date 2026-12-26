@@ -57,15 +57,4 @@ class DashboardCubit extends Cubit<DashboardState> {
     }
   }
 
-  Future<String> sendEarlyWarning() async {
-    try {
-      final res = await api.request(
-        '/pantau/peringatan-dini',
-        body: {'location_name': state.data.locationName},
-      );
-      return res['message']?.toString() ?? 'Peringatan dini terkirim';
-    } catch (e) {
-      return 'Gagal mengirim peringatan: $e';
-    }
-  }
 }

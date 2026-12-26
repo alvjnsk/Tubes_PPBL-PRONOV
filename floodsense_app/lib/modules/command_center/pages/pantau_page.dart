@@ -204,15 +204,6 @@ class PantauPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (user['role'] == 'admin') FilledButton.icon(
-                  onPressed: () async {
-                    final msg = await context.read<DashboardCubit>().sendEarlyWarning();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-                  },
-                  icon: const Icon(Icons.campaign_outlined),
-                  label: const Text('Simulasi Peringatan Dini Wilayah'),
-                ),
                 ],
               ],
             ),

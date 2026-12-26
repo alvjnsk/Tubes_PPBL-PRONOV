@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\FloodMonitoring;
-use App\Models\LaporanWarga;
 use App\Models\Penanganan;
 use Illuminate\Database\Seeder;
 
@@ -89,72 +88,6 @@ class AlvinDemoSeeder extends Seeder
 
         foreach ($monitorings as $item) {
             FloodMonitoring::updateOrCreate(['location_name' => $item['location_name']], $item);
-        }
-
-        // 2. Data Halaman Verifikasi Laporan
-        if (LaporanWarga::count() === 0) {
-            LaporanWarga::insert([
-                [
-                    'initials' => 'BS',
-                    'reporter_name' => 'Budi S.',
-                    'time_ago' => '5 mnt lalu',
-                    'location' => 'Jl. Sukabirus, Bojongsoang',
-                    'district' => 'Bojongsoang',
-                    'water_level_cm' => 70,
-                    'severity' => 'critical',
-                    'road_access' => 'Terputus',
-                    'is_road_blocked' => true,
-                    'image_url' => 'https://images.unsplash.com/photo-1547683905-f686c993aae5?auto=format&fit=crop&w=900&q=80',
-                    'is_verified' => false,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-                [
-                    'initials' => 'SA',
-                    'reporter_name' => 'Siti A.',
-                    'time_ago' => '18 mnt lalu',
-                    'location' => 'Kp. Cienteung, Baleendah',
-                    'district' => 'Baleendah',
-                    'water_level_cm' => 45,
-                    'severity' => 'warning',
-                    'road_access' => 'Roda 2 Tinggi',
-                    'is_road_blocked' => false,
-                    'image_url' => 'https://images.unsplash.com/photo-1583245177184-4ab54e3c674f?auto=format&fit=crop&w=900&q=80',
-                    'is_verified' => false,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-                [
-                    'initials' => 'AF',
-                    'reporter_name' => 'Ahmad F.',
-                    'time_ago' => '32 mnt lalu',
-                    'location' => 'Jl. Raya Bojongsoang',
-                    'district' => 'Bojongsoang',
-                    'water_level_cm' => 30,
-                    'severity' => 'normal',
-                    'road_access' => 'Bisa Roda 4',
-                    'is_road_blocked' => false,
-                    'image_url' => null,
-                    'is_verified' => false,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-                [
-                    'initials' => 'RN',
-                    'reporter_name' => 'Rina N.',
-                    'time_ago' => '1 jam lalu',
-                    'location' => 'Jl. Cisirung, Dayeuhkolot',
-                    'district' => 'Dayeuhkolot',
-                    'water_level_cm' => 60,
-                    'severity' => 'critical',
-                    'road_access' => 'Terputus',
-                    'is_road_blocked' => true,
-                    'image_url' => null,
-                    'is_verified' => true,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ],
-            ]);
         }
 
         // 3. Data Halaman Penanganan
