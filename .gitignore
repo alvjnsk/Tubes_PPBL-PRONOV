@@ -24,3 +24,14 @@ floodsense_app/.pub/
 # Other
 .DS_Store
 Thumbs.db
+
+# Shared/generated files
+vendor/
+.env
+.dart_tool/
+build/
+node_modules/
+floodsense_api/storage/framework/views/*.php
+floodsense_api/storage/framework/cache/data/
+floodsense_api/storage/framework/sessions/
+floodsense_app/.flutter-plugins-dependencies
