@@ -2,9 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:floodsense_app/core/api.dart';
-import 'package:floodsense_app/core/theme.dart';
 import 'package:floodsense_app/modules/assistance/ajukan_permintaan_page.dart';
 import 'package:floodsense_app/modules/assistance/lokasi_service.dart';
+import 'bungkus.dart';
 
 class FakeApi extends Api {
   @override
@@ -25,7 +25,7 @@ Future<void> tampil(WidgetTester t, Widget w) async {
   t.platformDispatcher.textScaleFactorTestValue = 0.8;
   addTearDown(t.view.reset);
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-  await t.pumpWidget(MaterialApp(theme: floodTheme(), home: w));
+  await pasang(t, w);
   await t.pumpAndSettle();
 }
 

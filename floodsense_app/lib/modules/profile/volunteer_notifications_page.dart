@@ -53,12 +53,12 @@ class _VolunteerNotificationsPageState extends State<VolunteerNotificationsPage>
       child: ListView(padding: const EdgeInsets.all(20), children: [
         Text('Peringatan dini', style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
-        const Text('Peringatan untuk wilayah akun. Buka atau muat ulang untuk pembaruan.',
-          style: TextStyle(color: muted)),
+        Text('Peringatan untuk wilayah akun. Buka atau muat ulang untuk pembaruan.',
+          style: TextStyle(color: context.palet.redup)),
         const SizedBox(height: 16),
         if (loading) const LinearProgressIndicator(),
         if (error != null) ...[
-          Text(error!, style: const TextStyle(color: Colors.red)),
+          Text(error!, style: TextStyle(color: context.palet.galat)),
           TextButton(onPressed: loading ? null : load, child: const Text('Coba lagi')),
         ] else if (!loading && alerts.isEmpty)
           const Text('Belum ada peringatan untuk wilayah akun.'),

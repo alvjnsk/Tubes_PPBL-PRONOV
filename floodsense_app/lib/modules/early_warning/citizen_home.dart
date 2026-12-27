@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../core/api.dart';
+import '../../core/theme.dart';
 import '../assistance/lacak_status_page.dart';
 import 'early_warning_page.dart';
 import '../command_center/cubit/dashboard_cubit.dart';
@@ -16,14 +17,15 @@ class CitizenHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Layar Command Center memakai warna terang tetap, jadi dibuka dengan tema terang.
     void monitoring() {
       final dashboard = context.read<DashboardCubit>();
       Navigator.of(context).push(MaterialPageRoute(builder: (routeContext) =>
-        BlocProvider.value(value: dashboard,
+        Theme(data: floodTheme(), child: BlocProvider.value(value: dashboard,
           child: PantauPage(user: user, onLogout: () async {
             Navigator.of(routeContext).pop();
             await onLogout();
-          }))));
+          })))));
     }
     void assistance() => Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => LacakStatusPage(api: api)));

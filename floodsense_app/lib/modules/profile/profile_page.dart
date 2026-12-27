@@ -58,13 +58,13 @@ class _ProfilePageState extends State<ProfilePage> {
         child: ListView(padding: const EdgeInsets.all(20), children: [
           if (loading) const LinearProgressIndicator(),
           if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12),
-            child: Text(error!, style: const TextStyle(color: muted))),
+            child: Text(error!, style: TextStyle(color: context.palet.redup))),
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(20)),
             child: Row(children: [
-              const CircleAvatar(radius: 28, backgroundColor: pale,
-                child: Icon(Icons.person_outline_rounded, color: blue, size: 30)),
+              CircleAvatar(radius: 28, backgroundColor: context.palet.lembut,
+                child: Icon(Icons.person_outline_rounded, color: context.palet.biru, size: 30)),
               const SizedBox(width: 16),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(value('name'), style: const TextStyle(color: Colors.white,
@@ -77,7 +77,7 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 24),
           Text('Informasi akun', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 12),
-          Container(decoration: BoxDecoration(color: Colors.white,
+          Container(decoration: BoxDecoration(color: context.palet.kartu,
             borderRadius: BorderRadius.circular(16)),
             child: Column(children: [
               _row(Icons.person_outline, 'Nama lengkap', value('name')),
@@ -103,7 +103,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _row(IconData icon, String label, String text) => ListTile(
-    leading: Icon(icon, color: blue), title: Text(label),
+    leading: Icon(icon, color: context.palet.biru), title: Text(label),
     subtitle: Text(text), contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme.dart';
 import 'lokasi_service.dart';
 
 // Warna mengikuti docs/05-Layar; "Menunggu Verifikasi" dan "Ditolak" belum ada di docs.
@@ -38,7 +39,7 @@ class Lencana extends StatelessWidget {
 class BarisIkon extends StatelessWidget {
   final IconData ikon; final String teks;
   const BarisIkon(this.ikon, this.teks, {super.key});
-  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(ikon, size: 16, color: const Color(0xFF66677C)), const SizedBox(width: 8), Expanded(child: Text(teks, style: const TextStyle(fontSize: 13)))]));
+  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Icon(ikon, size: 16, color: context.palet.redup), const SizedBox(width: 8), Expanded(child: Text(teks, style: const TextStyle(fontSize: 13)))]));
 }
 
 /// Tombol "Gunakan lokasi saya": minta izin, ambil posisi, lalu panggil [onLokasi] bila di dalam Kota Bandung.

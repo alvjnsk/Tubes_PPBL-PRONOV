@@ -56,7 +56,7 @@ class _PetaBantuanState extends State<PetaBantuan> {
           initialCameraFit: fit,
           minZoom: 10, maxZoom: 18,
           cameraConstraint: CameraConstraint.containCenter(bounds: _batasGerak),
-          backgroundColor: pale,
+          backgroundColor: context.palet.lembut,
           onTap: widget.onTap == null ? null : (_, p) => widget.onTap!(p),
         ),
         children: [
@@ -65,7 +65,7 @@ class _PetaBantuanState extends State<PetaBantuan> {
           const SimpleAttributionWidget(source: Text('© OpenStreetMap contributors', style: TextStyle(fontSize: 11))),
         ],
       ),
-      if (gagal) Positioned(top: 12, left: 12, right: 12, child: Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: const Color(0xFFFFE9E9), borderRadius: BorderRadius.circular(9)), child: const Text('Peta tidak dapat dimuat. Periksa koneksi internet. Titik dan koordinat tetap bisa dipakai.', style: TextStyle(color: Color(0xFF9C2424), fontSize: 12)))),
+      if (gagal) Positioned(top: 12, left: 12, right: 12, child: Container(padding: const EdgeInsets.all(10), decoration: BoxDecoration(color: context.palet.galatLatar, borderRadius: BorderRadius.circular(9)), child: Text('Peta tidak dapat dimuat. Periksa koneksi internet. Titik dan koordinat tetap bisa dipakai.', style: TextStyle(color: context.palet.galat, fontSize: 12)))),
     ]);
   }
 
@@ -93,14 +93,14 @@ class _PilihLokasiPageState extends State<PilihLokasiPage> {
   }
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Pilih di Peta'), backgroundColor: bg),
+    appBar: AppBar(title: const Text('Pilih di Peta')),
     body: Column(children: [
       Expanded(child: PetaBantuan(
         titik: [if (titik != null) TitikPeta(titik!, 'Lokasi dipilih', const Color(0xFFD32F2F))],
         pusat: titik ?? pusatBandung, zoom: titik == null ? 12.5 : 15, onTap: pilih, tileProvider: widget.tileProvider,
       )),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(titik == null ? 'Ketuk peta untuk menaruh pin. Ketuk lagi untuk memindahkannya.' : '${titik!.latitude.toStringAsFixed(6)}, ${titik!.longitude.toStringAsFixed(6)}', textAlign: TextAlign.center, style: const TextStyle(color: muted, fontSize: 12)),
+        Text(titik == null ? 'Ketuk peta untuk menaruh pin. Ketuk lagi untuk memindahkannya.' : '${titik!.latitude.toStringAsFixed(6)}, ${titik!.longitude.toStringAsFixed(6)}', textAlign: TextAlign.center, style: TextStyle(color: context.palet.redup, fontSize: 12)),
         const SizedBox(height: 10),
         FilledButton(onPressed: titik == null ? null : () => Navigator.pop(context, titik), child: const Text('Pakai lokasi ini')),
       ]))),
@@ -115,7 +115,7 @@ class PetaPermintaanPage extends StatelessWidget {
   const PetaPermintaanPage({super.key, required this.titik, this.tileProvider});
 
   @override Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Lokasi di Peta'), backgroundColor: bg),
+    appBar: AppBar(title: const Text('Lokasi di Peta')),
     body: Column(children: [
       Expanded(child: PetaBantuan(titik: titik, tileProvider: tileProvider)),
       SafeArea(top: false, child: Padding(padding: const EdgeInsets.all(16), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

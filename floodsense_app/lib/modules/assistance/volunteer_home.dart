@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
+import '../../core/theme_cubit.dart';
 import '../profile/profile_page.dart';
 import '../profile/volunteer_notifications_page.dart';
 import 'tugas_relawan_page.dart';
@@ -19,6 +20,7 @@ class VolunteerHome extends StatelessWidget {
       builder: (_) => ProfilePage(api: api, user: user)));
     return Scaffold(
       appBar: AppBar(title: const Brand(compact: true), actions: [
+        const TombolTema(),
         IconButton(tooltip: 'Notifikasi', onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => VolunteerNotificationsPage(api: api))),
           icon: const Icon(Icons.notifications_outlined)),
@@ -33,10 +35,10 @@ class VolunteerHome extends StatelessWidget {
           const SizedBox(height: 8),
           Text('Halo, ${user['name'] ?? 'Relawan'}',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              color: navy, fontWeight: FontWeight.w800)),
+              color: context.palet.tinta, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          const Text('Pantau penugasan dan perbarui kesiapan bantuan.',
-            style: TextStyle(color: muted)),
+          Text('Pantau penugasan dan perbarui kesiapan bantuan.',
+            style: TextStyle(color: context.palet.redup)),
           const SizedBox(height: 24),
           Container(padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(color: navy, borderRadius: BorderRadius.circular(20)),
@@ -51,18 +53,18 @@ class VolunteerHome extends StatelessWidget {
             ])),
           const SizedBox(height: 24),
           Text('Layanan', style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: navy, fontWeight: FontWeight.w700)),
+            color: context.palet.tinta, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           Card(child: ListTile(contentPadding: const EdgeInsets.all(16),
-            leading: const CircleAvatar(backgroundColor: pale,
-              child: Icon(Icons.assignment_ind_outlined, color: blue)),
+            leading: CircleAvatar(backgroundColor: context.palet.lembut,
+              child: Icon(Icons.assignment_ind_outlined, color: context.palet.biru)),
             title: const Text('Tugas Relawan', style: TextStyle(fontWeight: FontWeight.w700)),
             subtitle: const Text('Lihat penugasan, lokasi, dan ketersediaan'),
             trailing: const Icon(Icons.chevron_right), onTap: openTasks)),
           const SizedBox(height: 10),
           Card(child: ListTile(contentPadding: const EdgeInsets.all(16),
-            leading: const CircleAvatar(backgroundColor: pale,
-              child: Icon(Icons.person_outline_rounded, color: blue)),
+            leading: CircleAvatar(backgroundColor: context.palet.lembut,
+              child: Icon(Icons.person_outline_rounded, color: context.palet.biru)),
             title: const Text('Profil saya', style: TextStyle(fontWeight: FontWeight.w700)),
             subtitle: const Text('Lihat akun dan kelola keahlian relawan'),
             trailing: const Icon(Icons.chevron_right), onTap: openProfile)),

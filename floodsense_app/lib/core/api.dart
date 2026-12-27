@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'local_db.dart';
 
 typedef JsonMap = Map<String, dynamic>;
 
@@ -17,7 +18,11 @@ class Api {
     'API_URL',
     defaultValue: 'http://127.0.0.1:8000/api',
   );
+  final LocalDb? db; // null di web, karena sqflite tidak mendukungnya
+  final http.Client _client;
+  Api({this.db, http.Client? client}) : _client = client ?? http.Client();
   String? token;
+  void Function()? onUnauthorized;
 
   Future<JsonMap> put(String path, JsonMap body) =>
       request(path, body: body, method: 'PUT');
@@ -28,6 +33,7 @@ class Api {
     String? method,
   }) async {
     final effectiveMethod = (method ?? (body == null ? 'GET' : 'POST')).toUpperCase();
+    final tokenKirim = token;
     final headers = {
       'Accept': 'application/json',
       if (effectiveMethod != 'GET') 'Content-Type': 'application/json',
@@ -37,21 +43,21 @@ class Api {
     http.Response response;
     try {
       if (effectiveMethod == 'DELETE') {
-        response = await http
+        response = await _client
             .delete(uri, headers: headers)
             .timeout(const Duration(seconds: 15));
       } else if (effectiveMethod == 'PUT') {
-        response = await http.put(uri, headers: headers, body: jsonEncode(body ?? {}))
+        response = await _client.put(uri, headers: headers, body: jsonEncode(body ?? {}))
             .timeout(const Duration(seconds: 15));
       } else if (effectiveMethod == 'PATCH') {
-        response = await http.patch(uri, headers: headers, body: jsonEncode(body ?? {}))
+        response = await _client.patch(uri, headers: headers, body: jsonEncode(body ?? {}))
             .timeout(const Duration(seconds: 15));
       } else if (effectiveMethod == 'POST') {
-        response = await http
+        response = await _client
             .post(uri, headers: headers, body: jsonEncode(body ?? {}))
             .timeout(const Duration(seconds: 15));
       } else if (effectiveMethod == 'GET') {
-        response = await http
+        response = await _client
             .get(uri, headers: headers)
             .timeout(const Duration(seconds: 15));
       } else {
@@ -59,8 +65,8 @@ class Api {
       }
     } on TimeoutException {
       throw const ApiException('Server tidak merespons. Coba lagi.');
-    } on Exception catch (e) {
-      throw ApiException('Gagal terhubung ke server: $e');
+    } on Exception {
+      throw const ApiException('Tidak dapat terhubung ke server. Periksa Laravel, alamat API, dan jaringan.');
     }
 
     JsonMap result;
@@ -74,6 +80,7 @@ class Api {
     }
 
     if (response.statusCode >= 400) {
+      if (response.statusCode == 401 && tokenKirim != null && tokenKirim == token) onUnauthorized?.call();
       final errors = result['errors'];
       final message = errors is Map && errors.isNotEmpty
           ? errors.values

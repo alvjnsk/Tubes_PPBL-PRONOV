@@ -15,6 +15,12 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+// file_picker 8 masih memakai compileSdk 34, sedangkan dependensinya meminta 36.
+subprojects {
+    afterEvaluate {
+        (extensions.findByName("android") as? com.android.build.api.dsl.LibraryExtension)?.compileSdk = 36
+    }
+}
 subprojects {
     project.evaluationDependsOn(":app")
 }

@@ -4,7 +4,6 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../lib/core/api.dart';
 import '../lib/modules/early_warning/data/early_warning_cache.dart';
-import '../lib/modules/early_warning/state/calista_theme.dart';
 import '../lib/modules/early_warning/state/early_warning_state.dart';
 
 class FakeApi extends Api {
@@ -29,21 +28,6 @@ class FakeApi extends Api {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
-
-  test('theme survives a new controller', () async {
-    final first = CalistaThemeController();
-    await first.restore();
-    expect(first.dark, false);
-    expect(await first.toggle(), true);
-    expect(first.dark, true);
-    await first.close();
-    final second = CalistaThemeController();
-    await second.restore();
-    expect(second.dark, true);
-    expect(await second.toggle(), true);
-    expect(second.dark, false);
-    await second.close();
-  });
 
   test('Hive holds historical points only; Cubit reload and auth failure', () async {
     final temp = await Directory.systemTemp.createTemp('calista_test_');

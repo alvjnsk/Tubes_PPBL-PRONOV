@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:floodsense_app/core/api.dart';
-import 'package:floodsense_app/core/theme.dart';
 import 'package:floodsense_app/modules/assistance/antrean_verifikasi_page.dart';
 import 'package:floodsense_app/modules/command_center/admin_home.dart';
+import 'bungkus.dart';
 
 class FakeApi extends Api {
   final List<String> panggilan = [];
@@ -35,7 +34,7 @@ Future<void> tampil(WidgetTester t, Widget w) async {
   t.platformDispatcher.textScaleFactorTestValue = 0.8;
   addTearDown(t.view.reset);
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-  await t.pumpWidget(MaterialApp(theme: floodTheme(), home: w));
+  await pasang(t, w);
   await t.pumpAndSettle();
 }
 
@@ -47,8 +46,7 @@ Future<void> tampilBeranda(WidgetTester t, Widget w) async {
   t.platformDispatcher.textScaleFactorTestValue = 0.8;
   addTearDown(t.view.reset);
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-  SharedPreferences.setMockInitialValues({});
-  await t.pumpWidget(MaterialApp(theme: floodTheme(), home: w));
+  await pasang(t, w);
   for (var i = 0; i < 10; i++) {
     await t.pump(const Duration(milliseconds: 100));
   }

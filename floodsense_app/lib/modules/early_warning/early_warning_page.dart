@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/api.dart';
+import '../../core/theme_cubit.dart';
 import '../profile/profile_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'data/early_warning_cache.dart' show Data;
 import 'state/early_warning_state.dart';
-import 'state/calista_theme.dart';
 import 'widgets/early_warning_banner.dart';
 import 'widgets/report_form.dart';
 import 'widgets/report_form_dialog.dart';
@@ -36,8 +36,7 @@ class EarlyWarningPage extends StatelessWidget {
     this.onOpenResponse,
   });
   @override
-  Widget build(BuildContext context) => CalistaThemeScope(
-    child: BlocProvider<EarlyWarningCubit>(
+  Widget build(BuildContext context) => BlocProvider<EarlyWarningCubit>(
       key: ValueKey('${user['id']}:${user['role']}'),
       create: (_) =>
           EarlyWarningCubit(api: api, user: user, admin: admin)..start(),
@@ -50,7 +49,6 @@ class EarlyWarningPage extends StatelessWidget {
         onOpenAssistance: onOpenAssistance,
         onOpenResponse: onOpenResponse,
       ),
-    ),
   );
 }
 
@@ -1062,7 +1060,7 @@ class _EarlyWarningViewState extends State<_EarlyWarningView> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          const CalistaThemeToggle(),
+          const TombolTema(),
           IconButton(
             tooltip: error != null
                 ? 'Notifikasi peringatan tidak tersedia'

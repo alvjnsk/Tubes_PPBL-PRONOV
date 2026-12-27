@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
+import '../../core/theme_cubit.dart';
 
 class AuthPage extends StatefulWidget {
   final Api api;
@@ -160,12 +161,12 @@ class _AuthPageState extends State<AuthPage> {
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFE9E9),
+            color: context.palet.galatLatar,
             borderRadius: BorderRadius.circular(9),
           ),
           child: Text(
             error!,
-            style: const TextStyle(color: Color(0xFF9C2424), fontSize: 12),
+            style: TextStyle(color: context.palet.galat, fontSize: 12),
           ),
         );
   Widget submitButton(String label, IconData icon) => FilledButton(
@@ -191,20 +192,20 @@ class _AuthPageState extends State<AuthPage> {
   Widget login() => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Align(alignment: Alignment.centerLeft, child: Brand(compact: true)),
+      const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Brand(compact: true), TombolTema()]),
       const SizedBox(height: 32),
-      const Text(
+      Text(
         'Masuk ke Akun Anda',
         style: TextStyle(
           fontSize: 27,
           fontWeight: FontWeight.w800,
-          color: navy,
+          color: context.palet.tinta,
         ),
       ),
       const SizedBox(height: 8),
-      const Text(
+      Text(
         'Masuk untuk melanjutkan ke FloodSense.',
-        style: TextStyle(color: muted, height: 1.5),
+        style: TextStyle(color: context.palet.redup, height: 1.5),
       ),
       const SizedBox(height: 26),
       errorBox(),
@@ -236,9 +237,9 @@ class _AuthPageState extends State<AuthPage> {
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          const Text(
+          Text(
             'Belum punya akun?',
-            style: TextStyle(color: muted, fontSize: 13),
+            style: TextStyle(color: context.palet.redup, fontSize: 13),
           ),
           TextButton(
             onPressed: busy ? null : () => switchMode(true),
@@ -247,10 +248,10 @@ class _AuthPageState extends State<AuthPage> {
         ],
       ),
       const SizedBox(height: 16),
-      const Text(
+      Text(
         'Prototipe akademik. Ikuti informasi resmi untuk keputusan keselamatan.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 11, color: muted, height: 1.4),
+        style: TextStyle(fontSize: 11, color: context.palet.redup, height: 1.4),
       ),
     ],
   );
@@ -273,9 +274,9 @@ class _AuthPageState extends State<AuthPage> {
         style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
       ),
       const SizedBox(height: 5),
-      const Text(
+      Text(
         'Bergabung untuk pantau wilayah dan tanggap darurat banjir bersama FloodSense.',
-        style: TextStyle(color: muted),
+        style: TextStyle(color: context.palet.redup),
       ),
       const SizedBox(height: 20),
       errorBox(),
@@ -287,7 +288,7 @@ class _AuthPageState extends State<AuthPage> {
       Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
-          color: pale,
+          color: context.palet.lembut,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
@@ -308,7 +309,7 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                     decoration: BoxDecoration(
                       color: role == item.$1
-                          ? Colors.white
+                          ? context.palet.kartu
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -317,7 +318,7 @@ class _AuthPageState extends State<AuthPage> {
                         Icon(
                           item.$3,
                           size: 17,
-                          color: role == item.$1 ? blue : muted,
+                          color: role == item.$1 ? context.palet.biru : context.palet.redup,
                         ),
                         const SizedBox(height: 4),
                         Text(
@@ -326,7 +327,7 @@ class _AuthPageState extends State<AuthPage> {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: role == item.$1 ? blue : muted,
+                            color: role == item.$1 ? context.palet.biru : context.palet.redup,
                           ),
                         ),
                       ],
@@ -344,7 +345,7 @@ class _AuthPageState extends State<AuthPage> {
             : role == 'relawan'
             ? 'Akun untuk koordinasi relawan dan bantuan.'
             : 'Akun untuk informasi wilayah dan pelaporan warga.',
-        style: const TextStyle(fontSize: 11, color: muted),
+        style: TextStyle(fontSize: 11, color: context.palet.redup),
       ),
       const SizedBox(height: 18),
       Field(
@@ -415,10 +416,10 @@ class _AuthPageState extends State<AuthPage> {
                 margin: const EdgeInsets.only(right: 4),
                 decoration: BoxDecoration(
                   color: strong
-                      ? blue
+                      ? context.palet.biru
                       : password.text.isNotEmpty && i == 0
                       ? const Color(0xFFD9A23F)
-                      : pale,
+                      : context.palet.lembut,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -430,7 +431,7 @@ class _AuthPageState extends State<AuthPage> {
         strong
             ? 'Kekuatan: syarat minimum terpenuhi'
             : 'Minimal 8 karakter dengan huruf dan angka',
-        style: const TextStyle(fontSize: 11, color: muted),
+        style: TextStyle(fontSize: 11, color: context.palet.redup),
       ),
       const SizedBox(height: 14),
       if (role == 'admin')
@@ -479,9 +480,9 @@ class _AuthPageState extends State<AuthPage> {
       Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
+          Text(
             'Sudah punya akun?',
-            style: TextStyle(fontSize: 13, color: muted),
+            style: TextStyle(fontSize: 13, color: context.palet.redup),
           ),
           TextButton(
             onPressed: busy ? null : () => switchMode(false),

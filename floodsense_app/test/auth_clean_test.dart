@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:floodsense_app/core/api.dart';
 import 'package:floodsense_app/modules/auth/auth_page.dart';
+import 'bungkus.dart';
 
 class AuthFake extends Api {
   String? requestedPath;
@@ -21,12 +21,11 @@ class AuthFake extends Api {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
   testWidgets('login tetap mengirim kredensial dan membuka sesi', (tester) async {
     final api = AuthFake();
     Map<String, dynamic>? loggedIn;
-    await tester.pumpWidget(MaterialApp(home: AuthPage(api: api,
-      onAuthenticated: (value) => loggedIn = value)));
+    await pasang(tester, AuthPage(api: api,
+      onAuthenticated: (value) => loggedIn = value));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'warga@example.test');
     await tester.enterText(find.byType(TextFormField).at(1), 'Sandi123');
@@ -39,8 +38,9 @@ void main() {
   });
   testWidgets('halaman daftar masih menyediakan peran dan wilayah', (tester) async {
     final api = AuthFake();
-    await tester.pumpWidget(MaterialApp(home: AuthPage(api: api, onAuthenticated: (_) {})));
+    await pasang(tester, AuthPage(api: api, onAuthenticated: (_) {}));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Daftar Sekarang'));
     await tester.tap(find.text('Daftar Sekarang'));
     await tester.pumpAndSettle();
     expect(find.text('Buat Akun Baru'), findsOneWidget);
