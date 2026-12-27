@@ -65,6 +65,7 @@ ThemeData calistaDarkTheme() {
   );
   return ThemeData(
     useMaterial3: true,
+    fontFamily: 'Inter',
     colorScheme: scheme,
     scaffoldBackgroundColor: const Color(0xFF111827),
     cardColor: const Color(0xFF202B3B),

@@ -4,11 +4,16 @@ use App\Modules\Assistance\PenugasanController;
 use App\Modules\Assistance\PermintaanController;
 use App\Modules\Assistance\ProfilRelawanController;
 use App\Modules\Core\AuthController;
+use App\Modules\EarlyWarning\RelawanNotificationController;
+use App\Http\Controllers\Api\CctvProxyController;
 use App\Http\Controllers\Api\PantauController;
 use App\Http\Controllers\Api\PenangananController;
 use Illuminate\Support\Facades\Route;
 Route::get('/health',fn()=>['status'=>'ok','app'=>'FloodSense','version'=>'0.2-auth']);
 Route::get('/regions',fn()=>['regions'=>config('floodsense.regions')]);
+
+// Proxy publik untuk pemutar CCTV; tujuan dibatasi oleh controller.
+Route::get('/cctv/stream', [CctvProxyController::class, 'stream'])->middleware('throttle:180,1');
 Route::prefix('auth')->middleware('throttle:10,1')->group(function(){
  Route::post('/register',[AuthController::class,'register']);
  Route::post('/login',[AuthController::class,'login']);
@@ -32,6 +37,8 @@ Route::middleware(['auth:sanctum','role:warga'])->group(function(){
 
 // Penugasan relawan
 Route::middleware(['auth:sanctum','role:relawan'])->group(function(){
+ Route::get('/relawan/peringatan',[RelawanNotificationController::class,'index']);
+ Route::post('/relawan/peringatan/{id}/read',[RelawanNotificationController::class,'read'])->whereNumber('id');
  Route::get('/relawan/ketersediaan',[KetersediaanController::class,'show']);
  Route::put('/relawan/ketersediaan',[KetersediaanController::class,'update']);
  Route::get('/relawan/profil',[ProfilRelawanController::class,'show']);

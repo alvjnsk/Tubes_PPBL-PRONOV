@@ -6,6 +6,7 @@ import '../early_warning/early_warning_page.dart';
 import 'cubit/dashboard_cubit.dart';
 import 'pages/pantau_page.dart';
 import 'cubit/penanganan_cubit.dart';
+import 'cubit/verifikasi_cubit.dart';
 import 'pages/penanganan_page.dart';
 
 /// Calista is the single reporting/early-warning module; existing modules
@@ -33,8 +34,10 @@ class AdminHome extends StatelessWidget {
     void response() {
       final cubit = context.read<PenangananCubit>();
       Navigator.of(context).push(MaterialPageRoute(builder: (routeContext) =>
-        BlocProvider.value(value: cubit,
-          child: PenangananPage(onLogout: () async {
+        MultiBlocProvider(providers: [
+          BlocProvider.value(value: cubit),
+          BlocProvider(create: (_) => VerifikasiCubit(api: api)..loadReports()),
+        ], child: PenangananPage(onLogout: () async {
             Navigator.of(routeContext).pop();
             await onLogout();
           }))));

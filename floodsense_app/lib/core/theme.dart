@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
-const blue = Color(0xFF3046C8);
-const navy = Color(0xFF142451);
-const bg = Color(0xFFF8F5FC);
-const pale = Color(0xFFECEAFB);
-const muted = Color(0xFF66677C);
+const blue = Color(0xFF1B5685);
+const navy = Color(0xFF102E46);
+const bg = Color(0xFFF4F7FA);
+const pale = Color(0xFFE6F1F5);
+const muted = Color(0xFF526776);
 ThemeData floodTheme() => ThemeData(
   useMaterial3: true, colorScheme: ColorScheme.fromSeed(seedColor:blue,primary:blue,surface:Colors.white), scaffoldBackgroundColor:bg,
-  fontFamily: null,
+  fontFamily: 'Inter',
+  appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: navy, elevation: 0, centerTitle: false),
+  dividerColor: const Color(0xFFDCE6EB),
   textTheme: const TextTheme(bodyMedium:TextStyle(color:navy,fontSize:14),bodySmall:TextStyle(color:muted,fontSize:12)),
-  inputDecorationTheme: InputDecorationTheme(filled:true,fillColor:const Color(0xFFF3F0FA),contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:15),hintStyle:const TextStyle(color:Color(0xFF9290A9),fontSize:13),prefixIconColor:navy,suffixIconColor:muted,border:OutlineInputBorder(borderRadius:BorderRadius.circular(10),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(10),borderSide:const BorderSide(color:blue,width:1.4))),
+  inputDecorationTheme: InputDecorationTheme(filled:true,fillColor:const Color(0xFFF0F5F7),contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:15),hintStyle:const TextStyle(color:Color(0xFF81919D),fontSize:13),prefixIconColor:navy,suffixIconColor:muted,border:OutlineInputBorder(borderRadius:BorderRadius.circular(10),borderSide:BorderSide.none),focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(10),borderSide:const BorderSide(color:blue,width:1.4))),
   filledButtonTheme: FilledButtonThemeData(style:FilledButton.styleFrom(backgroundColor:blue,foregroundColor:Colors.white,minimumSize:const Size.fromHeight(48),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(9)),textStyle:const TextStyle(fontWeight:FontWeight.w700))),
 );
 class Brand extends StatelessWidget {
@@ -23,7 +25,7 @@ class Pill extends StatelessWidget {
 class InfoTile extends StatelessWidget {
  final IconData icon;final String title,subtitle;
  const InfoTile(this.icon,this.title,this.subtitle,{super.key});
- @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:pale,borderRadius:BorderRadius.circular(12)),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[CircleAvatar(backgroundColor:const Color(0xFFDFDDF9),child:Icon(icon,color:blue,size:20)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w700)),const SizedBox(height:4),Text(subtitle,style:const TextStyle(color:muted,fontSize:12))]))]));
+ @override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:pale,borderRadius:BorderRadius.circular(12)),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[CircleAvatar(backgroundColor:const Color(0xFFD2E9EC),child:Icon(icon,color:blue,size:20)),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.w700)),const SizedBox(height:4),Text(subtitle,style:const TextStyle(color:muted,fontSize:12))]))]));
 }
 class Field extends StatelessWidget {
  final String label,hint; final IconData icon; final TextEditingController controller;final bool obscure; final Widget? suffix;final TextInputType? keyboard; final String? Function(String?)? validator;final void Function(String)? onChanged;

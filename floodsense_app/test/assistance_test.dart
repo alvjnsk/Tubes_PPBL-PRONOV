@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:floodsense_app/core/api.dart';
 import 'package:floodsense_app/core/theme.dart';
 import 'package:floodsense_app/modules/assistance/ajukan_permintaan_page.dart';
@@ -50,12 +51,33 @@ Future<void> isiFormValid(WidgetTester t) async {
   await t.pump();
 }
 
+// Beranda memiliki proses pemuatan berkala dan peta, jadi gunakan langkah
+// waktu terbatas, lalu verifikasi hasil yang benar-benar tampil.
+Future<void> tampilBeranda(WidgetTester t, Widget w) async {
+  t.view.physicalSize = const Size(1200, 4000);
+  t.view.devicePixelRatio = 1;
+  t.platformDispatcher.textScaleFactorTestValue = 0.8;
+  addTearDown(t.view.reset);
+  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+  SharedPreferences.setMockInitialValues({});
+  await t.pumpWidget(MaterialApp(theme: floodTheme(), home: w));
+  for (var i = 0; i < 10; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   testWidgets('beranda warga: tombol Minta Bantuan membuka Lacak Status', (t) async {
-    final api = FakeApi()..handler = (_, __) => {'success': true, 'data': null};
-    await tampil(t, CitizenHome(user: const {'name': 'Warga', 'role': 'warga'}, onLogout: () async {}, api: api));
-    await t.tap(find.text('Minta Bantuan'));
-    await t.pumpAndSettle();
+    final api = FakeApi()..handler = (path, _) =>
+        path.startsWith('/early-warning/') || path == '/regions'
+            ? const ApiException('Data pemantauan tidak tersedia', 403)
+            : {'success': true, 'data': null};
+    await tampilBeranda(t, CitizenHome(user: const {'name': 'Warga', 'role': 'warga'}, onLogout: () async {}, api: api));
+    expect(find.text('Minta bantuan'), findsOneWidget);
+    await t.tap(find.text('Minta bantuan'));
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text('Status Bantuan'), findsOneWidget);
     expect(find.text('Ajukan Permintaan'), findsOneWidget);
   });

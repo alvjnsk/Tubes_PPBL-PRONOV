@@ -57,10 +57,18 @@ class VerifikasiCubit extends Cubit<VerifikasiState> {
     if (isClosed) return;
     emit(state.copyWith(isLoading: true, error: null));
     try {
-      final res = await api.request('/verifikasi');
-      final rawList = res['data'] as List<dynamic>? ?? [];
+      final res = await api.request('/early-warning/reports');
+      final rawList = res['reports'] as List<dynamic>? ?? [];
       final parsed = rawList
-          .map((e) => LaporanWargaModel.fromJson(e as Map<String, dynamic>))
+          .map((e) {
+            final item = e as Map<String, dynamic>;
+            return LaporanWargaModel.fromJson({
+              'id': item['id'], 'reporter_name': item['reporter_name'],
+              'location': item['location'], 'district': item['region'],
+              'water_level_cm': item['water_cm'], 'road_access': item['road_access'],
+              'is_verified': item['status'] == 'Terverifikasi',
+            });
+          })
           .toList();
       if (isClosed) return;
       emit(state.copyWith(reports: parsed, isLoading: false));

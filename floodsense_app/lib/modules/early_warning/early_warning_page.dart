@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/api.dart';
+import '../profile/profile_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'data/early_warning_cache.dart' show Data;
 import 'state/early_warning_state.dart';
@@ -116,7 +117,7 @@ class _EarlyWarningViewState extends State<_EarlyWarningView> {
     widget.admin ? Icons.fact_check_outlined : Icons.history,
     widget.admin ? Icons.settings_outlined : Icons.add_circle_outline,
   ];
-  Widget otherModules() => Wrap(
+  Widget serviceShortcuts() => Wrap(
     spacing: 8,
     runSpacing: 8,
     children: [
@@ -137,26 +138,6 @@ class _EarlyWarningViewState extends State<_EarlyWarningView> {
           onPressed: widget.onOpenAssistance,
           icon: const Icon(Icons.support_agent),
           label: Text(widget.admin ? 'Antrean bantuan' : 'Minta bantuan'),
-        ),
-    ],
-  );
-  Widget moduleMenu() => PopupMenuButton<String>(
-    tooltip: 'Modul lain',
-    icon: const Icon(Icons.apps),
-    onSelected: (v) {
-      if (v == 'pantau') widget.onOpenMonitoring?.call();
-      if (v == 'penanganan') widget.onOpenResponse?.call();
-      if (v == 'bantuan') widget.onOpenAssistance?.call();
-    },
-    itemBuilder: (_) => [
-      if (widget.onOpenMonitoring != null)
-        const PopupMenuItem(value: 'pantau', child: Text('Pemantauan')),
-      if (widget.onOpenResponse != null)
-        const PopupMenuItem(value: 'penanganan', child: Text('Penanganan')),
-      if (widget.onOpenAssistance != null)
-        PopupMenuItem(
-          value: 'bantuan',
-          child: Text(widget.admin ? 'Antrean bantuan' : 'Minta bantuan'),
         ),
     ],
   );
@@ -560,7 +541,7 @@ class _EarlyWarningViewState extends State<_EarlyWarningView> {
             minWidth: split ? 180 : 142,
           ),
           const SizedBox(height: 18),
-          otherModules(),
+          if (MediaQuery.sizeOf(context).width < 850) serviceShortcuts(),
           const SizedBox(height: 20),
           if (split)
             Row(
@@ -692,8 +673,8 @@ class _EarlyWarningViewState extends State<_EarlyWarningView> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       heading(
-        'Peringatan dini',
-        'Pembaruan otomatis saat aplikasi terbuka. Notifikasi personal berdasarkan wilayah akun.',
+        'Notifikasi & peringatan dini',
+        'Diperbarui saat aplikasi terbuka. Pilih wilayah untuk melihat riwayat peringatan.',
       ),
       const SizedBox(height: 12),
       if (filteredAlerts.isEmpty) panel(const Text('Belum ada peringatan.')),
@@ -1081,18 +1062,24 @@ class _EarlyWarningViewState extends State<_EarlyWarningView> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
-          moduleMenu(),
           const CalistaThemeToggle(),
           IconButton(
             tooltip: error != null
-                ? 'Peringatan (tidak tersedia)'
-                : 'Peringatan ($unread belum dibaca di wilayah akun)',
+                ? 'Notifikasi peringatan tidak tersedia'
+                : 'Notifikasi: $unread belum dibaca di wilayah akun',
             onPressed: () => controller.openPersonalAlerts(),
             icon: Badge(
               isLabelVisible: unread > 0,
               label: Text('$unread'),
               child: const Icon(Icons.notifications_outlined),
             ),
+          ),
+          IconButton(
+            tooltip: 'Profil akun',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => ProfilePage(api: widget.api, user: widget.user),
+            )),
+            icon: const Icon(Icons.account_circle_outlined),
           ),
           IconButton(
             tooltip: 'Muat ulang',
@@ -1138,6 +1125,19 @@ class _EarlyWarningViewState extends State<_EarlyWarningView> {
                             title: Text(titles[i]),
                             onTap: () => controller.selectTab(i),
                           ),
+                        const Divider(height: 28),
+                        if (widget.onOpenMonitoring != null)
+                          ListTile(leading: const Icon(Icons.sensors),
+                            title: const Text('Pemantauan'),
+                            onTap: widget.onOpenMonitoring),
+                        if (widget.onOpenResponse != null)
+                          ListTile(leading: const Icon(Icons.assignment_outlined),
+                            title: const Text('Penanganan'),
+                            onTap: widget.onOpenResponse),
+                        if (widget.onOpenAssistance != null)
+                          ListTile(leading: const Icon(Icons.support_agent),
+                            title: Text(widget.admin ? 'Antrean bantuan' : 'Minta bantuan'),
+                            onTap: widget.onOpenAssistance),
                       ],
                     ),
                   ),

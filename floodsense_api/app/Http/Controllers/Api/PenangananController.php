@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Penanganan;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PenangananController extends Controller
 {
@@ -37,6 +39,7 @@ class PenangananController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
+            'laporan_id' => 'required|integer|min:1',
             'location' => 'required|string|max:255',
             'title' => 'required|string|max:255',
             'team_code' => 'required|string|max:10',
@@ -44,15 +47,25 @@ class PenangananController extends Controller
             'is_critical' => 'required|boolean',
         ]);
 
-        Penanganan::create([
-            'status_label' => $validated['is_critical'] ? 'KRITIS' : 'AKTIF',
-            'location' => $validated['location'],
-            'title' => $validated['title'],
-            'progress_percent' => 15,
-            'team_code' => $validated['team_code'],
-            'team_name' => $validated['team_name'],
-            'team_status_note' => 'Baru Ditugaskan',
-        ]);
+        DB::transaction(function () use ($validated) {
+            $report = DB::table('ew_reports')->where('id', $validated['laporan_id'])
+                ->lockForUpdate()->first();
+            if (!$report || $report->status !== 'Terverifikasi') {
+                throw ValidationException::withMessages([
+                    'laporan_id' => 'Laporan harus ada dan berstatus Terverifikasi.',
+                ]);
+            }
+            Penanganan::create([
+                'ew_report_id' => $report->id,
+                'status_label' => $validated['is_critical'] ? 'KRITIS' : 'AKTIF',
+                'location' => $validated['location'],
+                'title' => $validated['title'],
+                'progress_percent' => 15,
+                'team_code' => $validated['team_code'],
+                'team_name' => $validated['team_name'],
+                'team_status_note' => 'Baru Ditugaskan',
+            ]);
+        });
 
         return $this->index();
     }
